@@ -53,12 +53,14 @@ var App = (function () {
 
   /* ---------- Екрани ---------- */
   function show(name) {
-    ['entry', 'map'].forEach(function (n) { el('screen-' + n).hidden = n !== name; });
+    ['entry', 'map', 'room'].forEach(function (n) { el('screen-' + n).hidden = n !== name; });
     el('app').classList.toggle('at-entry', name === 'entry');
+    el('app').classList.toggle('in-room', name === 'room');
   }
 
   // slow: карта вперше малюється на очах, інакше проступає швидко
   function start(slow) {
+    Chapter.leave();
     bar();
     if (State.data.entered) {
       show('map');
@@ -207,12 +209,15 @@ var App = (function () {
     el('gate').addEventListener('submit', answer);
     el('gate-help').addEventListener('click', function () { el('gate-msg').textContent = E.helpText; });
     el('mute').addEventListener('click', function () { Sound.toggle(); muteIcon(); Sound.play('tap'); });
+    el('back').setAttribute('aria-label', CONTENT.flow.toMap);
+    el('back').addEventListener('click', function () { Sound.play('tap'); start(); });
     document.querySelector('.moon').addEventListener('click', Keeper.tap);
     el('map-points').addEventListener('click', function (e) {
       var b = e.target.closest('.point');
       if (!b) return;
       var c = CONTENT.chapters[b.dataset.id - 1], n = State.data.chapter;
       Sound.play('tap');
+      if (c.id === n && Chapter.ready(n)) { if (el('map').className === 'drawing') return; Chapter.enter(n); return; }
       say(c.name, c.id === n ? CONTENT.map.soon : c.id < n ? CONTENT.map.done : CONTENT.map.closed);
     });
 
@@ -233,6 +238,6 @@ var App = (function () {
     requestAnimationFrame(function () { requestAnimationFrame(function () { el('veil').className = 'up'; }); });
   }
 
-  return { init: init, start: start, bar: bar, modal: modal, closeModal: closeModal };
+  return { init: init, start: start, show: show, coins: function () { countTo(State.data.coins); }, bar: bar, modal: modal, closeModal: closeModal };
 })();
 App.init();

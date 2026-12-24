@@ -63,6 +63,13 @@ var Sound = (function () {
   }
 
   var sounds = {
+    coin: function () { tone(1568, 0, 0.12, 0.12, 'triangle'); tone(2093, 0.07, 0.35, 0.12, 'triangle'); },
+    right: function () { [659, 880, 1319].forEach(function (f, i) { tone(f, i * 0.08, 0.5, 0.14); }); },
+    hum: function () { [98, 110, 92].forEach(function (f, i) { tone(f, i * 0.22, 0.34, 0.3, 'triangle'); tone(f * 2.01, i * 0.22, 0.3, 0.1, 'sawtooth'); }); },
+    drum: function () { for (var i = 0; i < 26; i++) tone(74 + (i % 2) * 6, i * 0.085, 0.13, 0.1 + i * 0.008); },
+    fanfare: function () { [[392, 0], [523, 0.16], [659, 0.32], [784, 0.48], [1047, 0.72]].forEach(function (n) { tone(n[0], n[1], 1.3, 0.16, 'triangle'); tone(n[0] / 2, n[1], 1.3, 0.12); }); whoosh(1.6, 0.5); },
+    thud: function () { tone(62, 0, 0.4, 0.5); tone(98, 0.01, 0.16, 0.3, 'triangle'); },
+    chest: function () { tone(140, 0, 0.1, 0.3, 'square'); tone(180, 0.18, 0.1, 0.25, 'square'); whoosh(1.9, 0.5); [523, 659, 784, 988, 1319, 1568].forEach(function (f, i) { tone(f, 0.75 + i * 0.12, 1.5, 0.12); }); },
     burst: function () { whoosh(2.2, 0.9); for (var i = 0; i < 16; i++) tone([784, 988, 1175, 1568, 1976, 2349][i % 6], 0.7 + i * 0.075, 0.9, 0.07); },
     fly: function () { whoosh(3, 1.1); [262, 330, 392, 523].forEach(function (f, i) { tone(f, i * 0.35, 2.6, 0.12); }); },
     ink: function () { rustle(1.6, 0.35); [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, 0.5 + i * 0.22, 1.6, 0.06); }); },

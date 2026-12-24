@@ -9,6 +9,8 @@ var State = (function () {
       chapter: 1,       // поточний розділ, 1–7
       coins: 0,
       faculty: null,
+      notes: {},        // прочитані записки
+      parts: {},        // частково виконані завдання
       tasks: {},        // виконані завдання, напр. { '1a': true }
       chests: {},       // відкриті скрині, напр. { 1: true }
       spells: [],       // номери розділів, чиї закляття введено
@@ -54,7 +56,7 @@ var State = (function () {
       d.spells = [];
       for (i = 1; i < n; i++) { d.spells.push(i); d.chests[i] = true; }
       Object.keys(d.chests).forEach(function (k) { if (+k >= n) delete d.chests[k]; });
-      Object.keys(d.tasks).forEach(function (k) { if (parseInt(k, 10) >= n) delete d.tasks[k]; });
+      ['tasks', 'parts', 'notes'].forEach(function (g) { Object.keys(d[g]).forEach(function (k) { if (parseInt(k, 10) >= n) delete d[g][k]; }); });
       api.save();
     },
     reset: function () {

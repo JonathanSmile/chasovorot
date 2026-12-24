@@ -368,17 +368,23 @@ function Diorama(K) {
     var e = 1 - ease(since / (quick ? 1.4 : 4));
     var full = tilt; tilt = full + e * (1.45 - full) * (quick ? 0.35 : 1);
     place(e * (quick ? 2 : -5), v2.set(look.x * 1.3 + Math.sin(t * 0.16) * 0.25, 0)); tilt = full;
-    cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] = -lift; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    var zz = 0;
+    if (zoom >= 0) {
+      zoomT += dt; zz = ease(zoomT / 1.15); var zp = POS[zoom][o];
+      cam.position.lerp(v.set(zp[0], 2.6, zp[1] + 4.2), zz); v.set(center.x, 0, 0).lerp(new T.Vector3(zp[0], 0.8, zp[1]), Math.min(1, zz * 1.3)); cam.lookAt(v); cam.updateMatrixWorld();
+    }
+    cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] = -lift * (1 - zz); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     return { moving: moving, ready: since > end };
   }
-  var v2 = new T.Vector2();
+  var v2 = new T.Vector2(), zoom = -1, zoomT = 0;
 
   return {
     scene: scene, cam: cam, fit: fit, update: update,
     size: function (portrait) { return SIZE[portrait ? 1 : 0]; },
     spots: function (portrait) { var o = portrait ? 1 : 0; return { gate: GATE[o], points: POS.map(function (p) { return p[o]; }) }; },
     textures: function (paper, ink) { U.uPaper.value = paper; U.uInk.value = ink; },
-    chapter: function (n, fast, first) { now = n; quick = fast; walk(n); if (first) places.forEach(function (b, k) { b.live.value = fast && k < n ? 1 : 0; }); },
+    chapter: function (n, fast, first) { now = n; quick = fast; walk(n); if (first) places.forEach(function (b, k) { b.live.value = fast && k < n - 1 ? 1 : 0; }); zoom = -1; },
+    dive: function (k) { zoom = k; zoomT = 0; },
     // Де на екрані підпис і верхівка кожного місця
     screen: function () {
       var o = tall ? 1 : 0;

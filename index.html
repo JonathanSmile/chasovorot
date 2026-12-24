@@ -8,7 +8,7 @@
   <meta name="format-detection" content="telephone=no">
   <title>Розбитий часоворот</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div id="app">
@@ -63,21 +63,31 @@
           <div id="map-points"></div>
         </div>
       </section>
+      <section id="screen-room" class="screen" hidden>
+        <div id="room-ui"></div>
+        <button id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2.500 6 2.500 6-2.500v14.500l-6 2.500-6-2.500-6 2.500zM9 3.500v14.500M15 6v14.500"/></svg></button>
+      </section>
     </main>
 
+    <div id="fade" aria-hidden="true"></div>
     <div id="flash" aria-hidden="true"></div>
     <div id="modal" hidden><div id="modal-box" class="paper" role="dialog" aria-modal="true"></div></div>
     <div id="veil" aria-hidden="true"></div>
   </div>
 
   <script src="js/lib/three.min.js"></script>
-  <script src="js/content.js?v=3"></script>
-  <script src="js/state.js?v=3"></script>
-  <script src="js/audio.js?v=3"></script>
-  <script src="js/diorama.js?v=3"></script>
-  <script src="js/stage.js?v=3"></script>
-  <script src="js/map.js?v=3"></script>
-  <script src="js/keeper.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/content.js?v=4"></script>
+  <script src="js/state.js?v=4"></script>
+  <script src="js/audio.js?v=4"></script>
+  <script src="js/diorama.js?v=4"></script>
+  <script src="js/rooms.js?v=4"></script>
+  <script src="js/stage.js?v=4"></script>
+  <script src="js/map.js?v=4"></script>
+  <script src="js/keeper.js?v=4"></script>
+  <script src="js/chapter.js?v=4"></script>
+  <script src="js/games/quiz.js?v=4"></script>
+  <script src="js/games/sorting.js?v=4"></script>
+  <script src="js/games/students.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

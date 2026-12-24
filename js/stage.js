@@ -2,7 +2,7 @@
 // Якщо WebGL недоступний, Stage.ok = false і гра працює на простому оформленні.
 var Stage = (function () {
   var none = function () {};
-  var api = { ok: false, home: none, burst: none, wrong: none, fly: none, openMap: none, setMap: none, layout: none };
+  var api = { ok: false, home: none, burst: none, wrong: none, fly: none, openMap: none, enter: none, dive: none, view: none, setMap: none, layout: none };
   if (!window.THREE) return api;
 
   var T = THREE, canvas = document.getElementById('stage'), renderer;
@@ -184,6 +184,9 @@ var Stage = (function () {
       stone: 'vec2 bq=vec2((abs(gn.x)>abs(gn.z)?vWp.z:vWp.x)*1.5,vWp.y*2.6);float aa=clamp(1.35-fwidth(bq.y)*1.9,0.,1.);bq.x+=step(1.,mod(bq.y,2.))*.5;vec2 bf=fract(bq),bw=vec2(.05)+fwidth(vWp.xy).yy*2.;vec2 be=smoothstep(vec2(0.),bw,bf)*smoothstep(vec2(0.),bw,1.-bf);float ed=be.x*be.y;diffuseColor.rgb*=mix(.95,mix(.55,1.,ed)*(.74+.46*hash(floor(bq))),aa)*(.72+.55*fbm3(vWp.xy*.35+vWp.z*.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.96),smoothstep(.75,.95,gn.y)*.85);',
       roof: 'float ty=vWp.y*3.4,aa=clamp(1.35-fwidth(ty)*1.9,0.,1.),tn=fbm3(vec2(vWp.x*.8+vWp.z*.5,vWp.y*.55)+3.);float an=atan(vNl.z,vNl.x)*7.;vec2 tf=vec2(an+mod(floor(ty),2.)*.5,ty);diffuseColor.rgb*=mix(.95,(.6+.5*smoothstep(0.,.45,fract(tf.y)))*(.75+.5*hash(floor(tf))),aa);float sn=smoothstep(.50,.62,tn+.07*(noise(vWp.xy*3.)-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.82,.98)*(.86+.2*noise(vWp.xy*2.)),sn*.92);',
       rock: 'float up=normalize(vSn).y,fa=clamp(1.3-fwidth(vWp.y)*2.2,0.,1.),rn=fbm(vWp.xz*.22+vWp.y*.16),rv=mix(.5,fbm(vec2(vWp.x*.5+vWp.z*.3,vWp.y*1.1)+rn*1.5),.35+.65*fa);vec3 rc=mix(vec3(.050,.058,.095),vec3(.23,.24,.32),smoothstep(.25,.75,rv));float sl=smoothstep(.50,.66,up+(rn-.5)*.75+(rv-.5)*.3);diffuseColor.rgb=mix(rc,vec3(.64,.72,.92)*(.85+.25*rn),sl);',
+      inner: 'vec2 bq=vec2((abs(gn.x)>abs(gn.z)?vWp.z:vWp.x)*1.05,vWp.y*2.);float aa=clamp(1.35-fwidth(bq.y)*1.9,0.,1.);bq.x+=step(1.,mod(bq.y,2.))*.5;vec2 bf=fract(bq),bw=vec2(.03)+fwidth(vWp.xy).yy*1.5;vec2 be=smoothstep(vec2(0.),bw,bf)*smoothstep(vec2(0.),bw,1.-bf);float ed=be.x*be.y;diffuseColor.rgb*=mix(.95,mix(.5,1.,ed)*(.78+.4*hash(floor(bq))),aa)*(.62+.7*fbm(vWp.xy*.5+vWp.z*.3));',
+      pave: 'vec2 sq=vWp.xy*.62,si=floor(sq),sf=fract(sq);vec2 sw=vec2(.018)+fwidth(sq);vec2 se=smoothstep(vec2(0.),sw,sf)*smoothstep(vec2(0.),sw,1.-sf);diffuseColor.rgb=vec3(.30,.27,.31)*(.62+.55*hash(si))*(.6+.7*fbm(vWp.xy*1.1))*mix(.35,1.,se.x*se.y);',
+      timber: 'bool lx=length(vec3(dFdx(vNl.x),dFdy(vNl.x),0.))>length(vec3(dFdx(vNl.z),dFdy(vNl.z),0.));vec2 tq=lx?vec2(vWp.x*.7,vWp.y*6.+vWp.z*6.):vec2(vWp.z*.7,vWp.x*6.+vWp.y*6.);float gr=fbm(tq+fbm3(tq*.6)*1.4);diffuseColor.rgb*=.5+.95*gr;diffuseColor.rgb*=.85+.3*noise(tq*vec2(2.,7.));',
       tree: 'float nn=noise(vec2(vWp.x*3.+vWp.z*2.,vWp.y*4.));diffuseColor.rgb*=.5+.9*nn;float sn=smoothstep(.58,.68,fbm3(vWp.xz*1.5+vWp.y*1.1)+.2*gn.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.79,.95),sn*.8);',
       wood: 'float pl=vWp.y/3.1,id=floor(pl);vec2 gq=vec2(vWp.x*.22+hash(vec2(id,3.))*30.,vWp.y*2.6);float gr=fbm(gq+vec2(0.,fbm3(gq*vec2(1.4,.5))*2.2)),fi=noise(vec2(vWp.x*1.3,vWp.y*46.));diffuseColor.rgb*=(.42+1.05*gr)*(.80+.34*fi)*(.72+.5*hash(vec2(id,8.)));float e=min(fract(pl),1.-fract(pl));diffuseColor.rgb*=.22+.78*smoothstep(0.,.022,e);hgt=gr*.10+smoothstep(0.,.03,e)*.06;',
       turf: 'float st=step(.5,fract(vWp.x*4.));diffuseColor.rgb=mix(vec3(.10,.23,.09),vec3(.14,.31,.12),st)*(.8+.4*noise(vWp.xz*30.));float q=length(vWp.xz);float ln=smoothstep(.035,.02,abs(q-.86))+smoothstep(.03,.015,abs(q-.24));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),clamp(ln,0.,1.)*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),smoothstep(.55,.68,fbm3(vWp.xz*4.+2.))*.6);',
@@ -346,6 +349,19 @@ var Stage = (function () {
   var flames = new T.Points(flameG, flameMaterial(1));
   flames.frustumCulled = false; world.add(flames);
 
+  // Свічки для інших сцен: свій набір із тим самим воском і полум'ям
+  function candleSet(n) {
+    var w = new T.InstancedMesh(waxG, wax.material, n), g = new T.BufferGeometry(), a = new Float32Array(n * 3), r = new Float32Array(n), q = new T.Object3D();
+    for (var j = 0; j < n; j++) r[j] = rnd();
+    g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('aR', new T.BufferAttribute(r, 1));
+    var f = new T.Points(g, flameMaterial(1)); f.frustumCulled = w.frustumCulled = false;
+    return {
+      wax: w, flames: f,
+      set: function (j, x, y, z, h) { q.position.set(x, y, z); q.scale.set(1, h, 1); q.updateMatrix(); w.setMatrixAt(j, q.matrix); a[j * 3] = x; a[j * 3 + 1] = y + h / 2 + 0.13; a[j * 3 + 2] = z; },
+      done: function () { w.instanceMatrix.needsUpdate = true; g.attributes.position.needsUpdate = true; }
+    };
+  }
+
   /* Іскри */
   var PN = 700, pp = new Float32Array(PN * 3), pa = new Float32Array(PN), sparks = [], nextSpark = 0;
   for (i = 0; i < PN; i++) { sparks.push({ life: 0, max: 1, v: new T.Vector3() }); pp[i * 3 + 1] = -99; }
@@ -473,10 +489,12 @@ var Stage = (function () {
     renderer.setRenderTarget(target); renderer.render(bakeScene, ortho); renderer.setRenderTarget(null);
   }
 
-  var board = new Diorama({
+  var shared = {
     time: time, NOISE: NOISE, rich: rich, sprite: sprite, env: api.env, gold: gold, oldGold: oldGold, shardMat: shardMat, shardGeo: shards[0].geometry, prism: prismG,
-    px: snowU.uPx, flameMaterial: flameMaterial, ridge: ridge, rnd: rnd, between: between, ease: ease, clamp: clamp
-  });
+    px: snowU.uPx, flameMaterial: flameMaterial, ridge: ridge, rnd: rnd, between: between, ease: ease, clamp: clamp,
+    skyFull: skyFull, candles: candleSet, spark: spark, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
+  };
+  var board = new Diorama(shared), rooms = new Rooms(shared), built = {}, room = null, chest = null, view = 'note', roomCam = new T.PerspectiveCamera(44, 1, 0.1, 600), rp = new T.Vector3(), ra = new T.Vector3(), slot = { x: 0, y: 0 };
 
   /* ================= Рух ================= */
   var mode = 'home', since = 0, W = 1, H = 1, ready = false, after = null, shake = 0, spin = 0, hud = 90;
@@ -586,10 +604,26 @@ var Stage = (function () {
       if (st.ready && !ready) { ready = true; done(); }
       return;
     }
+    if (mode === 'room') {
+      look.lerp(lookTo, Math.min(1, dt * 2.5)); aimRoom(dt); moveSparks(dt);
+      room.update(dt, time.value, view); chest.update(dt, time.value, roomCam, slot);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(room.scene, roomCam);
+      return;
+    }
     moveWorld(dt * k, time.value);
     drawWorld();
     if (mode === 'burst' && since > (calm ? 0.1 : 2.1)) { var cb = after; set('ask'); if (cb) cb(); }
     if (mode === 'fly' && since > (calm ? 0.1 : 2.7)) done();
+  }
+
+  // Камера кімнати м'яко переїжджає між видами. Для вертикального екрана свої точки.
+  function aimRoom(dt) {
+    var v = room.views[view], o = W < H ? 2 : 0, p = v[o], a = v[o + 1], q = dt < 0 ? 1 : 1 - Math.exp(-dt * 2.6), t = time.value;
+    rp.x += (p[0] - rp.x) * q; rp.y += (p[1] - rp.y) * q; rp.z += (p[2] - rp.z) * q;
+    ra.x += (a[0] - ra.x) * q; ra.y += (a[1] - ra.y) * q; ra.z += (a[2] - ra.z) * q;
+    roomCam.position.set(rp.x + look.x * 0.45 + Math.sin(t * 0.23) * 0.12, rp.y - look.y * 0.2 + Math.sin(t * 0.31) * 0.06, rp.z);
+    roomCam.lookAt(ra.x + look.x * 0.2, ra.y, ra.z); roomCam.updateMatrixWorld();
   }
 
   function size() {
@@ -600,6 +634,7 @@ var Stage = (function () {
     cam.aspect = wide; cam.fov = cam.userData.fov = v; cam.updateProjectionMatrix();
     MOON.set(wide < 1 ? -0.2 : -0.36, wide < 1 ? 0.41 : 0.36, -1).normalize();
     softSky.setSize(Math.round(W * 0.6), Math.round(H * 0.6)); skyU.uRes.value.set(Math.floor(W * ratio), Math.floor(H * ratio));
+    roomCam.aspect = wide; roomCam.fov = wide < 1 ? 56 : 44; roomCam.updateProjectionMatrix();
     if (inkTex) board.fit(W, H, hud);
     var rs = Math.min(1.5, 1300 / Math.max(W, H));
     reflection.setSize(Math.round(W * rs), Math.round(H * rs));
@@ -635,12 +670,23 @@ var Stage = (function () {
     }
     board.fit(W, H, hud); board.chapter(m.now, m.fast, m.first); renderer.shadowMap.needsUpdate = true;
   };
-  api.home = function () { set('home'); spin = 0; ringA.rotation.y = 0.3; renderer.shadowMap.needsUpdate = true; };
+  api.home = function () { world.add(sparkPts); set('home'); spin = 0; ringA.rotation.y = 0.3; renderer.shadowMap.needsUpdate = true; };
   api.burst = function (cb) { set('burst', cb); };
   api.wrong = function () { shake = 0.6; };
   api.fly = function (cb) { set('fly', cb); };
   api.openMap = function (cb) { ready = false; set('map', cb); };
   api.layout = size;
+  // Наближення до місця на карті, потім кімната розділу
+  api.dive = function (n) { board.dive(n - 1); };
+  api.enter = function (name, first) {
+    if (!chest) chest = rooms.chest();
+    room = built[name] = built[name] || rooms[name]();
+    room.scene.add(chest.group, chest.gem, sparkPts); chest.hide();
+    view = first; aimRoom(-1); set('room'); api.room = room; api.chest = chest;
+  };
+  api.view = function (name) { view = name; };
+  // Точка екрана в пікселях, куди полетить уламок
+  api.slot = function (x, y) { slot.x = x / W * 2 - 1; slot.y = 1 - y / H * 2; };
 
   window.addEventListener('pointermove', point, { passive: true });
   window.addEventListener('pointerdown', point, { passive: true });

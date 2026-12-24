@@ -1,0 +1,152 @@
+// Цикл розділу: записка, завдання, скриня, печатка, закляття.
+var Games = {};
+var Chapter = (function () {
+  var F = CONTENT.flow, n = 0, run = 0, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function el(id) { return document.getElementById(id); }
+  function ui() { return el('room-ui'); }
+
+  // Відкладена дія, яка не спрацює, якщо гравчиня вже вийшла з кімнати.
+  function later(ms, fn) { var r = run; setTimeout(function () { if (r === run) fn(); }, calm.matches ? Math.min(ms, 80) : ms); }
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
+  function put(cls) { var u = ui(); u.className = cls || ''; u.innerHTML = ''; u.scrollTop = 0; return u; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function view(v) { Stage.view(v); }
+
+  function enter(num) {
+    n = num; var r = ++run, S = CONTENT.story[n];
+    Sound.play('fly'); Stage.dive(n);
+    el('map').className = 'drawing';
+    setTimeout(function () {
+      if (r !== run) return;
+      el('fade').className = 'on';
+      setTimeout(function () {
+        if (r !== run) { el('fade').className = ''; return; }
+        App.show('room'); put();
+        Stage.enter(S.room, 'note');
+        if (State.data.faculty && Stage.room) Stage.room.house(State.data.faculty);
+        el('fade').className = ''; next();
+      }, calm.matches ? 50 : 480);
+    }, Stage.ok && !calm.matches ? 850 : 50);
+  }
+
+  // Наступний незавершений крок. Після перезавантаження починаємо з нього ж.
+  function next() {
+    var d = State.data, S = CONTENT.story[n];
+    if (!d.notes[n]) return note(S);
+    for (var i = 0; i < S.tasks.length; i++) if (!d.tasks[S.tasks[i].id]) return Games[S.tasks[i].game](S.tasks[i], api);
+    if (!d.chests[n]) return chest();
+    seal(S);
+  }
+  function finish(task) { State.data.tasks[task.id] = true; delete State.data.parts[task.id]; State.save(); }
+
+  // Монети летять від місця, де їх зароблено, до лічильника.
+  function earn(sum, from) {
+    State.addCoins(sum); Sound.play('coin'); fly(from, el('coins'), Math.min(8, Math.max(2, Math.round(sum / 5)))); setTimeout(App.bar, calm.matches ? 0 : 520);
+  }
+  function fly(from, to, count) {
+    if (calm.matches || !from || !from.animate) return;
+    var a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+    for (var i = 0; i < count; i++) (function (i) {
+      var c = make('i', 'flying'); el('app').appendChild(c);
+      var mx = (x0 + x1) / 2 + (Math.random() - 0.5) * 220, my = Math.min(y0, y1) + Math.abs(y0 - y1) * 0.35 - 60 * Math.random();
+      c.animate([{ transform: 'translate(' + x0 + 'px,' + y0 + 'px) scale(.4)', opacity: 0 }, { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1.15) rotateY(260deg)', opacity: 1, offset: 0.5 }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.6) rotateY(620deg)', opacity: 0.9 }],
+        { duration: 720, delay: i * 55, easing: 'cubic-bezier(.45,.05,.5,1)', fill: 'both' }).onfinish = function () { c.remove(); };
+    })(i);
+  }
+
+  /* Записка на берегах підручника: слова проступають чорнилом */
+  function note(S) {
+    view('note');
+    var u = put('center'), p = make('div', 'paper letter'), t = 0.5;
+    S.note.forEach(function (l) {
+      var q = make('p', l[0] === 'Д. М.' ? 'draco' : 'hermione');
+      l[1].split(' ').forEach(function (w) { var s = make('span', '', w); s.style.animationDelay = t.toFixed(2) + 's'; t += 0.09 + w.length * 0.018; q.appendChild(s); q.appendChild(document.createTextNode(' ')); });
+      var a = make('span', 'sign', '– ' + l[0]); a.style.animationDelay = t.toFixed(2) + 's'; t += 0.7; q.appendChild(a); p.appendChild(q);
+    });
+    var b = make('button', 'btn', F.next); b.style.animationDelay = t.toFixed(2) + 's'; b.classList.add('late');
+    b.onclick = function () { Sound.play('tap'); State.data.notes[n] = true; State.save(); next(); };
+    p.appendChild(b); u.appendChild(p); Sound.play('paper');
+  }
+
+  /* Скриня */
+  function chest() {
+    view('chest');
+    if (Stage.chest) { Stage.chest.place(Stage.room.chestAt); later(720, function () { Sound.play('thud'); }); }
+    var u = put('bottom'), p = make('div', 'plate'), price = CONTENT.prices.chest, rich = State.data.coins >= price;
+    p.appendChild(make('p', 'say', rich ? F.chest : F.chestPoor));
+    var row = make('div', 'row row-mid'), go = make('button', 'btn btn-coin', F.chestOpen); go.appendChild(make('span', 'price', String(price)));
+    if (!rich) go.classList.add('btn-off');
+    row.appendChild(go);
+    if (!rich) { var q = make('button', 'btn', F.bonus); q.appendChild(make('span', 'price', '+' + CONTENT.prices.bonus)); q.onclick = function () { Sound.play('tap'); Games.bonus(api, chest); }; row.appendChild(q); }
+    go.onclick = function () {
+      if (State.data.coins < price) { Sound.play('wrong'); if (Stage.chest) Stage.chest.shake(); return; }
+      go.onclick = null;
+      // Спершу зберігаємо, щоб перезавантаження не з'їло монети.
+      State.data.chests[n] = true; State.addCoins(-price);
+      fly(el('coins'), go, 7); Sound.play('chest'); p.classList.add('gone');
+      var done = function () { App.bar(); Sound.play('magic'); later(900, function () { seal(CONTENT.story[n]); }); };
+      if (!Stage.chest) { later(400, done); return; }
+      var r = run, s = el('shards').children[n - 1].getBoundingClientRect(), a = el('app').getBoundingClientRect();
+      Stage.slot(s.left + s.width / 2 - a.left, s.top + s.height / 2 - a.top);
+      App.coins();
+      Stage.chest.open(function () { if (r === run) done(); });
+    };
+    p.appendChild(row); u.appendChild(p);
+  }
+
+  /* Печатка для Хранителя, потім закляття з бирки */
+  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  function wax(k) {
+    return '<svg class="wax" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="wx" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#e2574a"/><stop offset=".45" stop-color="#a5231f"/><stop offset="1" stop-color="#560d10"/></radialGradient></defs>' +
+      '<path d="M100 6c17-3 27 8 42 11s27 11 32 26 17 25 18 41-8 27-8 43-9 31-24 37-24 18-41 23-31-3-47 1-31-7-41-19-24-20-25-37 5-29 2-44 3-32 16-42 20-24 35-31 26-7 41-9z" fill="url(#wx)"/>' +
+      '<circle cx="100" cy="99" r="66" fill="none" stroke="#4d0a0d" stroke-width="7" opacity=".75"/><circle cx="101" cy="101" r="66" fill="none" stroke="#f08a78" stroke-width="1.6" opacity=".6"/>' +
+      '<g fill="none" stroke-linejoin="round" stroke-linecap="round"><g stroke="#4d0a0d" stroke-width="6"><path d="M76 58h48M76 128h48M81 60c0 22 17 23 17 33s-17 11-17 33M119 60c0 22-17 23-17 33s17 11 17 33"/></g><g stroke="#f3a08e" stroke-width="1.700" transform="translate(1.500 2)"><path d="M76 58h48M76 128h48M81 60c0 22 17 23 17 33s-17 11-17 33M119 60c0 22-17 23-17 33s17 11 17 33"/></g></g>' +
+      '<text x="100" y="156" text-anchor="middle" fill="#4d0a0d">' + ROMAN[k - 1] + '</text><path d="M44 58c12-24 34-36 60-37" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".28"/></svg>';
+  }
+  function seal(S) {
+    view('chest');
+    if (Stage.chest && !Stage.chest.group.visible) Stage.chest.place(Stage.room.chestAt, true);
+    var u = put('center'), p = make('div', 'paper sealed');
+    p.innerHTML = wax(n);
+    p.appendChild(make('h2', '', F.seal)); p.appendChild(make('p', 'hint', '«' + S.hint + '»'));
+    var b = make('button', 'btn', F.sealNext); b.onclick = function () { Sound.play('tap'); spell(); }; p.appendChild(b); u.appendChild(p); Sound.play('thud');
+  }
+
+  // Українською й латиною, без різниці г/ґ, регістру, пробілів, апострофів. У довгому закляті прощаємо одну-дві описки.
+  function norm(s) { return s.toLowerCase().replace(/ґ/g, 'г').replace(/[’'ʼ`"«».,!]/g, '').replace(/[\s\-–—]+/g, ' ').trim(); }
+  function far(a, b) {
+    var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) { var d = p[0]; p[0] = i; for (j = 1; j <= b.length; j++) { var t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] === b[j - 1] ? 0 : 1)); d = t; } }
+    return p[b.length];
+  }
+  function matches(text, list) { var a = norm(text); return list.some(function (s) { var b = norm(s); return far(a.replace(/ /g, ''), b.replace(/ /g, '')) <= Math.floor(b.length / 8); }); }
+
+  function spell() {
+    var u = put('center'), f = make('form', 'paper spell'), miss = 0; f.noValidate = true; f.autocomplete = 'off';
+    f.appendChild(make('p', 'lead', F.spell));
+    var row = make('div', 'row'), i = make('input'), b = make('button', 'btn', F.spellOk), m = make('p', 'msg'); b.type = 'submit'; m.setAttribute('aria-live', 'polite');
+    i.type = 'text'; i.setAttribute('aria-label', F.spellPlace); i.placeholder = F.spellPlace; i.maxLength = 40; ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function (k) { i.setAttribute(k, 'off'); }); i.spellcheck = false;
+    row.appendChild(i); row.appendChild(b); f.appendChild(row); f.appendChild(m); u.appendChild(f);
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      if (!norm(i.value)) { m.textContent = F.spellEmpty; return; }
+      if (!matches(i.value, CONTENT.chapters[n - 1].spells)) {
+        m.textContent = F.spellWrong[Math.min(miss++, F.spellWrong.length - 1)]; Sound.play('wrong');
+        f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); return;
+      }
+      f.onsubmit = function (e) { e.preventDefault(); }; i.blur();
+      var d = State.data; if (d.spells.indexOf(n) < 0) d.spells.push(n); d.chapter = Math.min(7, n + 1); State.save();
+      Sound.play('burst'); f.classList.add('cast');
+      later(900, function () { el('flash').className = 'on'; later(450, function () { el('flash').className = 'off'; App.start(); }); });
+    };
+  }
+
+  function leave() { run++; if (ui()) put(); }
+
+  var api = {
+    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches,
+    ready: function (k) { return !!CONTENT.story[k]; },
+    spend: function (sum) { if (State.data.coins < sum) return false; State.addCoins(-sum); App.bar(); return true; }
+  };
+  return api;
+})();
