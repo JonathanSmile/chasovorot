@@ -183,6 +183,7 @@ var Stage = (function () {
     var code = {
       stone: 'vec2 bq=vec2((abs(gn.x)>abs(gn.z)?vWp.z:vWp.x)*1.5,vWp.y*2.6);float aa=clamp(1.35-fwidth(bq.y)*1.9,0.,1.);bq.x+=step(1.,mod(bq.y,2.))*.5;vec2 bf=fract(bq),bw=vec2(.05)+fwidth(vWp.xy).yy*2.;vec2 be=smoothstep(vec2(0.),bw,bf)*smoothstep(vec2(0.),bw,1.-bf);float ed=be.x*be.y;diffuseColor.rgb*=mix(.95,mix(.55,1.,ed)*(.74+.46*hash(floor(bq))),aa)*(.72+.55*fbm3(vWp.xy*.35+vWp.z*.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.96),smoothstep(.75,.95,gn.y)*.85);',
       roof: 'float ty=vWp.y*3.4,aa=clamp(1.35-fwidth(ty)*1.9,0.,1.),tn=fbm3(vec2(vWp.x*.8+vWp.z*.5,vWp.y*.55)+3.);float an=atan(vNl.z,vNl.x)*7.;vec2 tf=vec2(an+mod(floor(ty),2.)*.5,ty);diffuseColor.rgb*=mix(.95,(.6+.5*smoothstep(0.,.45,fract(tf.y)))*(.75+.5*hash(floor(tf))),aa);float sn=smoothstep(.50,.62,tn+.07*(noise(vWp.xy*3.)-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.82,.98)*(.86+.2*noise(vWp.xy*2.)),sn*.92);',
+      book: 'float ay=abs(vNl.y);diffuseColor.rgb*=.7+.5*noise(vWp.yz*9.+vWp.x*5.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.62,.24),smoothstep(.022,.012,abs(ay-.33))*.85);diffuseColor.rgb*=.62+.38*smoothstep(.5,.42,ay);',
       rock: 'float up=normalize(vSn).y,fa=clamp(1.3-fwidth(vWp.y)*2.2,0.,1.),rn=fbm(vWp.xz*.22+vWp.y*.16),rv=mix(.5,fbm(vec2(vWp.x*.5+vWp.z*.3,vWp.y*1.1)+rn*1.5),.35+.65*fa);vec3 rc=mix(vec3(.050,.058,.095),vec3(.23,.24,.32),smoothstep(.25,.75,rv));float sl=smoothstep(.50,.66,up+(rn-.5)*.75+(rv-.5)*.3);diffuseColor.rgb=mix(rc,vec3(.64,.72,.92)*(.85+.25*rn),sl);',
       inner: 'vec2 bq=vec2((abs(gn.x)>abs(gn.z)?vWp.z:vWp.x)*1.05,vWp.y*2.);float aa=clamp(1.35-fwidth(bq.y)*1.9,0.,1.);bq.x+=step(1.,mod(bq.y,2.))*.5;vec2 bf=fract(bq),bw=vec2(.03)+fwidth(vWp.xy).yy*1.5;vec2 be=smoothstep(vec2(0.),bw,bf)*smoothstep(vec2(0.),bw,1.-bf);float ed=be.x*be.y;diffuseColor.rgb*=mix(.95,mix(.5,1.,ed)*(.78+.4*hash(floor(bq))),aa)*(.62+.7*fbm(vWp.xy*.5+vWp.z*.3));',
       pave: 'vec2 sq=vWp.xy*.62,si=floor(sq),sf=fract(sq);vec2 sw=vec2(.018)+fwidth(sq);vec2 se=smoothstep(vec2(0.),sw,sf)*smoothstep(vec2(0.),sw,1.-sf);diffuseColor.rgb=vec3(.30,.27,.31)*(.62+.55*hash(si))*(.6+.7*fbm(vWp.xy*1.1))*mix(.35,1.,se.x*se.y);',
@@ -619,7 +620,7 @@ var Stage = (function () {
 
   // Камера кімнати м'яко переїжджає між видами. Для вертикального екрана свої точки.
   function aimRoom(dt) {
-    var v = room.views[view], o = W < H ? 2 : 0, p = v[o], a = v[o + 1], q = dt < 0 ? 1 : 1 - Math.exp(-dt * 2.6), t = time.value;
+    var v = room.views[view] || room.views.note, o = W < H ? 2 : 0, p = v[o], a = v[o + 1], q = dt < 0 ? 1 : 1 - Math.exp(-dt * 2.6), t = time.value;
     rp.x += (p[0] - rp.x) * q; rp.y += (p[1] - rp.y) * q; rp.z += (p[2] - rp.z) * q;
     ra.x += (a[0] - ra.x) * q; ra.y += (a[1] - ra.y) * q; ra.z += (a[2] - ra.z) * q;
     roomCam.position.set(rp.x + look.x * 0.45 + Math.sin(t * 0.23) * 0.12, rp.y - look.y * 0.2 + Math.sin(t * 0.31) * 0.06, rp.z);

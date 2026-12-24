@@ -23,7 +23,7 @@ var Chapter = (function () {
         if (r !== run) { el('fade').className = ''; return; }
         App.show('room'); put();
         Stage.enter(S.room, 'note');
-        if (State.data.faculty && Stage.room) Stage.room.house(State.data.faculty);
+        if (State.data.faculty && Stage.room && Stage.room.house) Stage.room.house(State.data.faculty);
         el('fade').className = ''; next();
       }, calm.matches ? 50 : 480);
     }, Stage.ok && !calm.matches ? 850 : 50);
@@ -141,10 +141,38 @@ var Chapter = (function () {
     };
   }
 
+  /* Три життя: свічки, що гаснуть */
+  function lives(left) {
+    var box = make('div', 'lives'), i; box.setAttribute('role', 'img');
+    for (i = 0; i < CONTENT.lives; i++) { var c = make('i'); c.innerHTML = '<svg viewBox="0 0 24 44" aria-hidden="true"><rect x="6" y="19" width="12" height="23" rx="2.500" fill="#f1dfb4"/><path d="M6 23q2 5 4 1t4 2 4-3v-2.500q0-2-2-2H8q-2 0-2 2z" fill="#fff6dc"/><path d="M12 19v-4" stroke="#4a3018" stroke-width="1.600"/><path class="fire" d="M12 1c5 6 5.500 9 4.500 12S14 17 12 17s-3.500-1-4.500-4S7 7 12 1z" fill="#ffb02e"/><path class="fire" d="M12 7c2.500 3 2.500 5 2 6.500S13 16 12 16s-1.500-.7-2-2.500S9.500 10 12 7z" fill="#fff3b8"/></svg>'; box.appendChild(c); }
+    box.set = function (n) { box.setAttribute('aria-label', F.lives + ': ' + n); Array.prototype.forEach.call(box.children, function (c, k) { c.classList.toggle('off', k >= n); }); };
+    box.set(left); return box;
+  }
+  function hintButton(price, use) {
+    var b = make('button', 'btn btn-coin btn-hint', F.hint); b.appendChild(make('span', 'price', String(price)));
+    b.onclick = function () {
+      if (State.data.coins < price) { Sound.play('wrong'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+      if (use() !== false) { State.addCoins(-price); App.bar(); Sound.play('magic'); }
+    };
+    b.classList.toggle('btn-off', State.data.coins < price);
+    return b;
+  }
+  // Вступ до випробування: коротке пояснення й кнопка
+  function intro(text, go, skip) {
+    var u = put('bottom'), p = make('div', 'plate'), r = make('div', 'row row-mid'), b = make('button', 'btn', F.start); p.appendChild(make('p', 'say', text));
+    b.onclick = function () { Sound.play('tap'); go(); }; r.appendChild(b);
+    if (skip) { var s = make('button', 'btn btn-dark', F.skip); s.onclick = function () { Sound.play('tap'); skip(); }; r.appendChild(s); }
+    p.appendChild(r); u.appendChild(p);
+  }
+  function dots(marks, total) { // 1 – правильно, 0 – ні
+    var d = make('div', 'dots'); for (var i = 0; i < total; i++) d.appendChild(make('i', i < marks.length ? (marks[i] ? 'on' : 'miss') : i === marks.length ? 'now' : '')); return d;
+  }
+  function part(task, fresh) { var g = State.data.parts; if (!g[task.id]) { g[task.id] = fresh; State.save(); } return g[task.id]; }
+
   function leave() { run++; if (ui()) put(); }
 
   var api = {
-    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches,
+    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, intro: intro, dots: dots, part: part,
     ready: function (k) { return !!CONTENT.story[k]; },
     spend: function (sum) { if (State.data.coins < sum) return false; State.addCoins(-sum); App.bar(); return true; }
   };
