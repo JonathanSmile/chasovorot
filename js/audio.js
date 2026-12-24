@@ -63,6 +63,10 @@ var Sound = (function () {
   }
 
   var sounds = {
+    snitch: function () { [2093, 2637, 3136].forEach(function (f, i) { tone(f, i * 0.05, 0.4, 0.09); }); whoosh(0.4, 0.35); },
+    hit: function () { tone(70, 0, 0.35, 0.5); tone(48, 0.03, 0.5, 0.4, 'triangle'); whoosh(0.3, 0.6); },
+    glow: function () { [880, 1175, 1760].forEach(function (f, i) { tone(f, i * 0.09, 0.8, 0.09); }); },
+    cold: function () { [220, 208, 196, 175].forEach(function (f, i) { tone(f, i * 0.16, 0.9, 0.14, 'triangle'); }); whoosh(1.6, 0.5); },
     coin: function () { tone(1568, 0, 0.12, 0.12, 'triangle'); tone(2093, 0.07, 0.35, 0.12, 'triangle'); },
     right: function () { [659, 880, 1319].forEach(function (f, i) { tone(f, i * 0.08, 0.5, 0.14); }); },
     hum: function () { [98, 110, 92].forEach(function (f, i) { tone(f, i * 0.22, 0.34, 0.3, 'triangle'); tone(f * 2.01, i * 0.22, 0.3, 0.1, 'sawtooth'); }); },

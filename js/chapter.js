@@ -158,21 +158,23 @@ var Chapter = (function () {
     return b;
   }
   // Вступ до випробування: коротке пояснення й кнопка
-  function intro(text, go, skip) {
-    var u = put('bottom'), p = make('div', 'plate'), r = make('div', 'row row-mid'), b = make('button', 'btn', F.start); p.appendChild(make('p', 'say', text));
+  function intro(text, go, skip, label) {
+    var u = put('bottom'), p = make('div', 'plate'), r = make('div', 'row row-mid'), b = make('button', 'btn', label || F.start); p.appendChild(make('p', 'say', text));
     b.onclick = function () { Sound.play('tap'); go(); }; r.appendChild(b);
     if (skip) { var s = make('button', 'btn btn-dark', F.skip); s.onclick = function () { Sound.play('tap'); skip(); }; r.appendChild(s); }
     p.appendChild(r); u.appendChild(p);
   }
+  // Зміна ракурсу через коротке затемнення
+  function cut(v, fn) { put(); el('fade').className = 'on'; later(480, function () { Stage.view(v, true); el('fade').className = ''; fn(); }); }
   function dots(marks, total) { // 1 – правильно, 0 – ні
     var d = make('div', 'dots'); for (var i = 0; i < total; i++) d.appendChild(make('i', i < marks.length ? (marks[i] ? 'on' : 'miss') : i === marks.length ? 'now' : '')); return d;
   }
   function part(task, fresh) { var g = State.data.parts; if (!g[task.id]) { g[task.id] = fresh; State.save(); } return g[task.id]; }
 
-  function leave() { run++; if (ui()) put(); }
+  function leave() { run++; if (Stage.room && Stage.room.game) Stage.room.game.stop(); if (el('fade')) el('fade').className = ''; if (ui()) put(); }
 
   var api = {
-    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, intro: intro, dots: dots, part: part,
+    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, intro: intro, cut: cut, dots: dots, part: part,
     ready: function (k) { return !!CONTENT.story[k]; },
     spend: function (sum) { if (State.data.coins < sum) return false; State.addCoins(-sum); App.bar(); return true; }
   };

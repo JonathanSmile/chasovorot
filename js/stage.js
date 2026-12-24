@@ -190,6 +190,8 @@ var Stage = (function () {
       timber: 'bool lx=length(vec3(dFdx(vNl.x),dFdy(vNl.x),0.))>length(vec3(dFdx(vNl.z),dFdy(vNl.z),0.));vec2 tq=lx?vec2(vWp.x*.7,vWp.y*6.+vWp.z*6.):vec2(vWp.z*.7,vWp.x*6.+vWp.y*6.);float gr=fbm(tq+fbm3(tq*.6)*1.4);diffuseColor.rgb*=.5+.95*gr;diffuseColor.rgb*=.85+.3*noise(tq*vec2(2.,7.));',
       tree: 'float nn=noise(vec2(vWp.x*3.+vWp.z*2.,vWp.y*4.));diffuseColor.rgb*=.5+.9*nn;float sn=smoothstep(.58,.68,fbm3(vWp.xz*1.5+vWp.y*1.1)+.2*gn.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.79,.95),sn*.8);',
       wood: 'float pl=vWp.y/3.1,id=floor(pl);vec2 gq=vec2(vWp.x*.22+hash(vec2(id,3.))*30.,vWp.y*2.6);float gr=fbm(gq+vec2(0.,fbm3(gq*vec2(1.4,.5))*2.2)),fi=noise(vec2(vWp.x*1.3,vWp.y*46.));diffuseColor.rgb*=(.42+1.05*gr)*(.80+.34*fi)*(.72+.5*hash(vec2(id,8.)));float e=min(fract(pl),1.-fract(pl));diffuseColor.rgb*=.22+.78*smoothstep(0.,.022,e);hgt=gr*.10+smoothstep(0.,.03,e)*.06;',
+      path: 'float pm=fbm(vWp.xy*2.4),pf=noise(vWp.xy*16.);diffuseColor.rgb=mix(vec3(.30,.27,.25),vec3(.50,.53,.62),smoothstep(.25,.7,pm))*(.82+.3*pf);',
+      moss: 'float mn=fbm(vWp.xy*1.3),mm=fbm3(vWp.xy*5.);diffuseColor.rgb=mix(vec3(.10,.085,.06),vec3(.12,.20,.11),smoothstep(.35,.62,mn))*(.6+.8*mm);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.64,.80),smoothstep(.56,.70,fbm(vWp.xy*.7+9.)+.12*mm)*.8);',
       turf: 'float st=step(.5,fract(vWp.x*4.));diffuseColor.rgb=mix(vec3(.10,.23,.09),vec3(.14,.31,.12),st)*(.8+.4*noise(vWp.xz*30.));float q=length(vWp.xz);float ln=smoothstep(.035,.02,abs(q-.86))+smoothstep(.03,.015,abs(q-.24));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),clamp(ln,0.,1.)*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),smoothstep(.55,.68,fbm3(vWp.xz*4.+2.))*.6);',
       iron: 'diffuseColor.rgb=vec3(.10,.10,.115)*(.7+.6*noise(vWp.xy*4.));', brew: 'float bb=fbm3(vWp.xy*2.+uT*.5);diffuseColor.rgb=mix(vec3(.02,.30,.12),vec3(.35,1.,.5),bb)*1.4;', metal: '', plain: 'diffuseColor.rgb*=.84+.3*noise(vWp.xy*3.);', win: ''
     }[kind];
@@ -493,7 +495,7 @@ var Stage = (function () {
   var shared = {
     time: time, NOISE: NOISE, rich: rich, sprite: sprite, env: api.env, gold: gold, oldGold: oldGold, shardMat: shardMat, shardGeo: shards[0].geometry, prism: prismG,
     px: snowU.uPx, flameMaterial: flameMaterial, ridge: ridge, rnd: rnd, between: between, ease: ease, clamp: clamp,
-    skyFull: skyFull, candles: candleSet, spark: spark, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
+    skyFull: skyFull, candles: candleSet, spark: spark, paused: function () { return !document.getElementById('modal').hidden; }, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
   };
   var board = new Diorama(shared), rooms = new Rooms(shared), built = {}, room = null, chest = null, view = 'note', roomCam = new T.PerspectiveCamera(44, 1, 0.1, 600), rp = new T.Vector3(), ra = new T.Vector3(), slot = { x: 0, y: 0 };
 
@@ -607,7 +609,7 @@ var Stage = (function () {
     }
     if (mode === 'room') {
       look.lerp(lookTo, Math.min(1, dt * 2.5)); aimRoom(dt); moveSparks(dt);
-      room.update(dt, time.value, view); chest.update(dt, time.value, roomCam, slot);
+      room.update(dt, time.value, view, roomCam, W, H); chest.update(dt, time.value, roomCam, slot);
       renderer.shadowMap.needsUpdate = true;
       renderer.render(room.scene, roomCam);
       return;
@@ -620,7 +622,8 @@ var Stage = (function () {
 
   // Камера кімнати м'яко переїжджає між видами. Для вертикального екрана свої точки.
   function aimRoom(dt) {
-    var v = room.views[view] || room.views.note, o = W < H ? 2 : 0, p = v[o], a = v[o + 1], q = dt < 0 ? 1 : 1 - Math.exp(-dt * 2.6), t = time.value;
+    var t = time.value, v = room.viewAt ? room.viewAt(view, W / H, t, W, H) : room.views[view] || room.views.note, o = !room.viewAt && W < H ? 2 : 0, p = v[o], a = v[o + 1], q = dt < 0 || room.steady === view ? 1 : 1 - Math.exp(-dt * 2.6);
+    if (room.steady === view) { roomCam.position.set(p[0], p[1], p[2]); roomCam.lookAt(a[0], a[1], a[2]); roomCam.updateMatrixWorld(); rp.copy(roomCam.position); ra.set(a[0], a[1], a[2]); return; }
     rp.x += (p[0] - rp.x) * q; rp.y += (p[1] - rp.y) * q; rp.z += (p[2] - rp.z) * q;
     ra.x += (a[0] - ra.x) * q; ra.y += (a[1] - ra.y) * q; ra.z += (a[2] - ra.z) * q;
     roomCam.position.set(rp.x + look.x * 0.45 + Math.sin(t * 0.23) * 0.12, rp.y - look.y * 0.2 + Math.sin(t * 0.31) * 0.06, rp.z);
@@ -685,7 +688,7 @@ var Stage = (function () {
     room.scene.add(chest.group, chest.gem, sparkPts); chest.hide();
     view = first; aimRoom(-1); set('room'); api.room = room; api.chest = chest;
   };
-  api.view = function (name) { view = name; };
+  api.view = function (name, cut) { view = name; if (cut && room) aimRoom(-1); };
   // Точка екрана в пікселях, куди полетить уламок
   api.slot = function (x, y) { slot.x = x / W * 2 - 1; slot.y = 1 - y / H * 2; };
 

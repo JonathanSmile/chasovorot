@@ -182,7 +182,7 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
   box-shadow: 0 14px 34px rgba(0, 0, 0, .6), inset 0 0 0 2px rgba(20, 8, 2, .8), inset 0 0 0 3px rgba(233, 185, 90, .35);
 }
 .plate.gone { opacity: 0; transform: translateY(40px); transition: opacity .4s, transform .4s; pointer-events: none; }
-.say { font: 600 27px/1.25 var(--title); text-align: center; text-wrap: balance; }
+.say { font: 600 27px/1.25 var(--title); font-variant-numeric: lining-nums; text-align: center; text-wrap: balance; }
 .mutter { font: italic 19px/1.2 var(--text); text-align: center; color: #e2b866; }
 .small { font-size: 18px; line-height: 1.3; color: #e6d3aa; }
 .row-mid { justify-content: center; }
@@ -265,6 +265,12 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
 .torn { padding: 5% 7%; display: flex; flex-direction: column; justify-content: space-between; color: #1d4a34; font: 600 calc(var(--w) * .066)/1.12 var(--hand-draco); background-color: #ead6a6; background-image: var(--paper-img); background-size: 118% 122%; background-position: center; } .torn .end { text-align: right; }
 .field.whole .board { box-shadow: 0 0 0 3px #ffdf96, 0 0 60px 14px rgba(255, 190, 80, .6); transition: box-shadow 1s; } .field .next { position: absolute; left: 50%; bottom: 2px; margin-left: -70px; width: 140px; z-index: 12; }
 
+#room-ui.arena { touch-action: none; padding-top: 50px; overflow: hidden; cursor: pointer; }
+.arena .head { grid-template-columns: auto 1fr auto; padding: 8px 14px 9px 24px; pointer-events: none; } .arena .head .btn { pointer-events: auto; } .arena .say { white-space: nowrap; }
+.meter { display: grid; gap: 7px; } .track { height: 15px; border-radius: 8px; overflow: hidden; background: rgba(0, 0, 0, .55); box-shadow: inset 0 0 0 2px #7d5a26; } .track i { display: block; height: 100%; border-radius: 8px; transform-origin: 0 50%; background: linear-gradient(90deg, #c9701a, #ffd15c 60%, #fff3c4); } .track.low i { background: linear-gradient(90deg, #7d1510, #ff5a3a); } .track.low { animation: glowing .4s infinite alternate; }
+.pips { display: flex; gap: 9px; justify-content: center; } .pips i { width: 34px; height: 18px; } .pips svg { display: block; width: 100%; height: 100%; opacity: .28; filter: grayscale(1); transition: opacity .3s, transform .4s cubic-bezier(.2, 1.8, .4, 1); transform: scale(.8); } .pips .on svg { opacity: 1; filter: drop-shadow(0 0 5px #ffb84a); transform: none; }
+.over { position: absolute; left: 50%; bottom: 24px; width: min(620px, calc(100% - 32px)); margin-left: calc(min(620px, 100% - 32px) / -2); }
+.pop { position: absolute; left: 0; top: 0; font: 700 40px/1 var(--title); color: #ffe08a; text-shadow: 0 2px 6px #000, 0 0 16px #c9701a; pointer-events: none; } .pop.bad { color: #ff7a5e; text-shadow: 0 2px 6px #000, 0 0 16px #a01810; }
 #fade { position: absolute; inset: 0; z-index: 4; background: #05040c; opacity: 0; pointer-events: none; transition: opacity .45s; }
 #fade.on { opacity: 1; }
 #flash { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 45%, #fff, #ffe9b4 35%, #ffb84a 75%, #d9791c); }
@@ -308,6 +314,7 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
 .short .sealed { padding: 14px 30px; gap: 5px; } .short .wax { width: 84px; } .short .sealed h2 { font-size: 22px; } .short .hint { font-size: 16px; }
 .short .spell { padding: 16px 34px; gap: 8px; } .short .spell .lead { font-size: 20px; }
 .short .side { gap: 7px; } .short .lives i { width: 14px; height: 26px; } .short .head .btn { padding: 4px 12px; font-size: 15px; } .short .head .price { font-size: 17px; margin-left: 6px; }
+.short #room-ui.arena { padding-top: 6px; } .short .arena .head { padding: 3px 8px 3px 14px; } .short .pips i { width: 24px; height: 13px; } .short .meter { gap: 3px; } .short .track { height: 10px; }
 .short .word { min-height: 48px; font-size: 19px; padding: 2px 6px; } .short .fix { font-size: 15px; } .short .words { gap: 0; }
 .short #room-ui.swipe { gap: 6px; } .short .swipe .help { display: none; } .short .card { min-height: 132px; padding: 24px 50px 18px; } .short .claim { font-size: 21px; } .short .stamp { top: 6px; font-size: 18px; } .short .choice { min-height: 48px; font-size: 20px; }
 .short .chip { min-height: 48px; padding: 3px 11px; font-size: 15px; } .short .tray { gap: 6px; min-height: 48px; } .short #room-ui.sorting-game { gap: 5px; padding-top: 6px; } .short .in-room #clock { display: none; } .short .chip:nth-child(n+6) { display: none; } .short .head { padding: 3px 12px; } .short .head .say { font-size: 16px; } .short .flags { min-height: 112px; gap: 8px; } .short .flag { padding: 8px 3px 24px; } .short .flag b { font-size: 16px; } .short .roll-call { margin-top: 4px; gap: 2px; } .short .roll-call span { font-size: 11px; padding: 1px 6px 2px; }
@@ -334,6 +341,7 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
   .letter { padding: 40px 34px 32px; } .hermione { font-size: 21px; } .draco { font-size: 29px; } .sealed { padding: 32px 30px; } .sealed h2 { font-size: 26px; }
   #room-ui.sorting-game { padding-top: 0; gap: 8px; } .head { width: calc(100% - 58px); margin-left: 58px; padding: 6px 10px; gap: 8px; } .head .say { font-size: 15px; } .head .small { font-size: 12px; } .head .btn { padding: 4px 10px; font-size: 15px; } .head .price { display: flex; margin: 0; font-size: 17px; justify-content: center; }
   .chip:nth-child(n+5) { display: none; }
+  #room-ui.arena { padding-top: 0; } .arena .head { grid-template-columns: 1fr auto; padding: 6px 8px 7px 12px; } .arena .meter { grid-column: 1; } .arena .side { grid-row: 1 / 3; grid-column: 2; } .pips { gap: 4px; justify-content: flex-start; } .pips i { width: 25px; height: 14px; }
   .side { flex-direction: column; gap: 4px; } .lives i { width: 14px; height: 26px; } .word { font-size: 20px; min-height: 48px; padding: 2px 5px; } .fix { font-size: 17px; } .claim { font-size: 25px; } .card { padding: 44px 34px 34px; min-height: 230px; } .choices { gap: 12px; } .choice { min-width: 140px; font-size: 22px; } .swipe .help { font-size: 14px; }
   .tray { gap: 6px; } .chip { min-height: 48px; padding: 3px 10px; font-size: 15px; } .flags { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; min-height: 250px; } .flag { padding: 9px 4px 26px; } .flag b { font-size: 18px; } .roll-call { margin-top: 5px; gap: 3px; } .roll-call span { font-size: 12.5px; padding: 2px 8px 3px; }
 }
