@@ -1,94 +1,293 @@
-// Карта: замок, сім точок і сліди між ними.
+// Карта: малюнок чорнилом, сім точок і сліди між ними.
 var GameMap = (function () {
-  // Положення точок у відсотках: [лежачи], [стоячи]
-  var GATE = [[66, 97], [66, 98]];
+  // Положення у відсотках: [лежачи], [стоячи]
+  var GATE = [[67, 96], [68, 96.5]];
   var POS = [
-    [[50, 60], [50, 61]],
-    [[85, 72], [79, 77]],
-    [[73, 32], [77, 42]],
-    [[14, 70], [21, 72]],
-    [[37, 84], [46, 90]],
-    [[26, 34], [23, 42]],
-    [[49, 17], [50, 17]]
+    [[50, 63], [50, 58]],
+    [[86, 66], [80, 74]],
+    [[75, 29], [79, 38]],
+    [[13.5, 64], [19, 70]],
+    [[35, 82], [45, 86]],
+    [[25, 29], [21, 38]],
+    [[50, 26], [50, 19]]
   ];
-
-  var ICONS = {
-    hall: '<path d="M8 54V28L32 10l24 18v26z"/><path d="M26 54V40a6 6 0 0 1 12 0v14M16 34v8M48 34v8M32 10V4"/>',
-    hoops: '<circle cx="14" cy="26" r="8"/><circle cx="32" cy="16" r="10"/><circle cx="50" cy="26" r="8"/><path d="M14 34v22M32 26v30M50 34v22"/>',
-    book: '<path d="M32 18C24 11 14 11 6 14v36c8-3 18-3 26 4 8-7 18-7 26-4V14c-8-3-18-3-26 4z"/><path d="M32 18v36M13 24h11M13 32h11M40 24h11M40 32h11"/>',
-    trees: '<path d="M20 6L6 30h8L4 48h32L26 30h8z"/><path d="M20 48v10M46 20l-9 16h5l-7 14h24l-8-14h5zM46 50v8"/>',
-    cauldron: '<path d="M8 26h48M12 26c-6 20 4 28 20 28s26-8 20-28"/><path d="M18 52l-4 7M46 52l4 7M24 18c-4-5 4-7 0-12M38 18c-4-5 4-7 0-12"/>',
-    tower: '<path d="M20 58V26h24v32zM16 26L32 4l16 22z"/><path d="M29 40a3 3 0 0 1 6 0v7h-6zM14 58h36"/>',
-    door: '<path d="M14 58V26a18 18 0 0 1 36 0v32z"/><path d="M20 58V28a12 12 0 0 1 24 0v30M32 16v42"/><circle cx="28" cy="40" r="1.5"/><circle cx="36" cy="40" r="1.5"/>'
-  };
+  var ink = document.createElement('canvas');
 
   function el(id) { return document.getElementById(id); }
 
-  function tower(x, base, w, h, roof) {
-    var y = base - h, s = '<path d="M' + x + ' ' + base + 'V' + y + 'h' + w + 'V' + base + '"/>';
-    s += '<path d="M' + (x - 8) + ' ' + y + 'L' + (x + w / 2) + ' ' + (y - roof) + 'L' + (x + w + 8) + ' ' + y + 'z"/>';
-    for (var wy = y + 26; wy < base - 24; wy += 52) {
-      s += '<path d="M' + (x + w / 2 - 5) + ' ' + (wy + 18) + 'v-12a5 5 0 0 1 10 0v12z"/>';
+  /* ---------- Перо ---------- */
+  function Pen(c, k) {
+    var s = 11;
+    function r() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    function j(n) { return (r() - 0.5) * 2 * n * k; }
+    var P = { r: r, j: j };
+    function trace(p, shake) {
+      c.beginPath(); c.moveTo(p[0][0] + j(shake), p[0][1] + j(shake));
+      for (var i = 1; i < p.length; i++) {
+        var a = p[i - 1], b = p[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (22 * k)));
+        for (var q = 1; q <= n; q++) c.lineTo(a[0] + (b[0] - a[0]) * q / n + j(shake), a[1] + (b[1] - a[1]) * q / n + j(shake));
+      }
     }
-    return s;
+    P.line = function (p, w, alpha) {
+      c.globalAlpha = alpha || 1; c.lineWidth = (w || 1.5) * k; trace(p, 0.55); c.stroke();
+      if ((w || 1.5) > 1.2) { c.globalAlpha *= 0.35; c.lineWidth *= 0.6; trace(p, 1.3); c.stroke(); }
+      c.globalAlpha = 1;
+    };
+    P.clear = function (p) {
+      c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath();
+      p.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.closePath(); c.fill(); c.restore();
+    };
+    P.fill = function (p, alpha) {
+      c.globalAlpha = alpha || 1; c.beginPath(); p.forEach(function (q, i) { c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); c.closePath(); c.fill(); c.globalAlpha = 1;
+    };
+    P.shape = function (p, w) { P.clear(p); P.line(p.concat([p[0]]), w); };
+    P.arc = function (x, y, rx, ry, a, b, w, alpha) {
+      var p = [], n = Math.max(6, Math.round(Math.abs(b - a) * Math.max(rx, ry) / (7 * k)));
+      for (var i = 0; i <= n; i++) { var t = a + (b - a) * i / n; p.push([x + Math.cos(t) * rx, y + Math.sin(t) * ry]); }
+      P.line(p, w, alpha); return p;
+    };
+    P.hatch = function (x, y, w, h, gap, alpha) {
+      for (var i = 0; i < h; i += gap * k) { var l = w * (0.55 + r() * 0.45); P.line([[x + w - l, y + i + l * 0.35], [x + w, y + i]], 0.8, alpha || 0.6); }
+    };
+    P.arch = function (x, y, w, h, dark) { // вікно або двері, y – низ
+      var p = [[x - w / 2, y], [x - w / 2, y - h + w / 2]];
+      for (var i = 0; i <= 8; i++) { var t = Math.PI + Math.PI * i / 8; p.push([x + Math.cos(t) * w / 2, y - h + w / 2 + Math.sin(t) * w / 2]); }
+      p.push([x + w / 2, y]);
+      P.clear(p); if (dark) P.fill(p, dark); P.line(p.concat([p[0]]), 1.1); return p;
+    };
+    P.tower = function (x, base, w, h, roof, flag) {
+      var t = base - h, l = x - w / 2, q = x + w / 2, f = w * 0.14;
+      P.shape([[l, base], [l, t], [q, t], [q, base]], 1.7);
+      P.hatch(l + w * 0.62, t + f, w * 0.36, h - f, 5);
+      for (var y = t + w * 0.75, n = 0; y < base - w * 0.2; y += w * 0.82, n++) P.arch(x - w * (n % 2 ? 0.2 : 0.02), y, w * 0.19, w * 0.4, 0.85);
+      for (n = 0; n < h / (15 * k); n++) { var bx = l + r() * w * 0.55, by = t + r() * h; P.line([[bx, by], [bx + w * 0.13, by]], 0.8, 0.5); }
+      P.shape([[l - f, t], [l - f, t - f * 1.1], [q + f, t - f * 1.1], [q + f, t]], 1.5);
+      var ry = t - f * 1.1, a = [x, ry - roof];
+      P.shape([[l - f * 1.5, ry], a, [q + f * 1.5, ry]], 1.8);
+      for (n = 1; n < 9; n++) { var g = n / 9; P.line([[x + (w / 2 + f) * 0.05 + (w / 2 + f) * g * 0.1, ry - roof * (1 - g)], [x + (w / 2 + f * 1.4) * g, ry - roof * (1 - g) + 1]], 1, 0.75); }
+      for (n = 1; n < 5; n++) P.line([[x, ry - roof * 0.94], [x + (w / 2 + f) * n / 5, ry]], 0.8, 0.55);
+      if (flag) { P.line([a, [x, a[1] - w * 0.4]], 1.3); P.fill([[x, a[1] - w * 0.4], [x + w * 0.42, a[1] - w * 0.29], [x, a[1] - w * 0.17]], 0.9); }
+    };
+    P.pine = function (x, y, h) {
+      var w = h * 0.27, left = [], right = [], n = 5;
+      for (var i = 0; i <= n; i++) {
+        var ty = y - h + h * 0.88 * i / n, tw = w * (i / n);
+        left.push([x - tw, ty]); right.push([x + tw, ty]);
+        if (i && i < n) { left.push([x - tw * 0.5, ty - h * 0.02]); right.push([x + tw * 0.5, ty - h * 0.02]); }
+      }
+      P.clear(left.concat(right.slice().reverse()));
+      P.line([[x, y], [x, y - h * 0.12]], 2);
+      P.line(left, 1.2); P.line(right, 1.2); P.line([left[left.length - 1], right[right.length - 1]], 1);
+      for (i = 0; i < 9; i++) { var g = 0.2 + i * 0.075; P.line([[x + w * g * 0.1, y - h * (0.99 - g * 0.86)], [x + w * g * 0.85, y - h * (0.95 - g * 0.86)]], 1, 0.75); }
+    };
+    P.peak = function (x, y, w, h) {
+      P.clear([[x - w, y], [x - w * 0.1, y - h], [x + w, y]]);
+      P.line([[x - w, y], [x - w * 0.55, y - h * 0.42], [x - w * 0.38, y - h * 0.52], [x - w * 0.1, y - h], [x + w * 0.2, y - h * 0.66], [x + w * 0.42, y - h * 0.5], [x + w, y]], 1.6);
+      for (var i = 0; i < 12; i++) { var g = i / 12; P.line([[x - w * 0.1 + w * g * 0.95, y - h * (1 - g) * 0.95], [x - w * 0.1 + w * g * 0.55, y - h * (1 - g) * 0.95 + h * 0.17]], 0.9, 0.6); }
+    };
+    P.wave = function (x, y, w) {
+      var p = []; for (var i = 0; i <= 18; i++) p.push([x + w * i / 18, y + Math.sin(i * 1.05) * 2.6 * k]); P.line(p, 1.1, 0.75);
+    };
+    return P;
   }
 
-  function drawArt() {
-    var s = '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">';
-    s += tower(230, 470, 62, 250, 100) + tower(330, 470, 46, 170, 74) + tower(455, 450, 90, 300, 120);
-    s += tower(620, 470, 50, 190, 80) + tower(705, 470, 66, 235, 96);
-    s += '<path d="M292 410H330M376 390H455M545 390H620M670 410H705"/>';
-    s += '<path d="M376 390v-14h12v14h14v-14h12v14h14v-14h12v14M545 390v-14h14v14h16v-14h14v14h16v-14h14v14"/>';
-    s += '<path d="M120 500c90-40 180-30 260-32h240c100 2 180-8 260 34M60 560c140-50 240 10 360-14s260-20 520 10"/>';
-    s += '<path d="M90 640q18-10 36 0t36 0 36 0M640 650q18-10 36 0t36 0 36 0 36 0M420 672q14-8 28 0t28 0"/>';
-    s += '</g>';
-    el('map-art').innerHTML = s;
+  /* ---------- Малюнок ---------- */
+  function draw(w, h, p, gate, S) {
+    var d = Math.min(window.devicePixelRatio || 1, 2, 2400 / Math.max(w, h));
+    ink.width = Math.round(w * d); ink.height = Math.round(h * d);
+    var c = ink.getContext('2d'); c.scale(d, d);
+    c.strokeStyle = c.fillStyle = '#23130a'; c.lineCap = c.lineJoin = 'round';
+    var k = S / 105, P = Pen(c, k), tall = h > w, i, x, y, PI = Math.PI;
+    var hall = p[0], pitch = p[1], lib = p[2], wood = p[3], dun = p[4], pre = p[5], room = p[6], base = hall[1] + S * 0.42;
+
+    // Рамка
+    [[14, 2], [20, 0.9]].forEach(function (b) { var m = b[0] * Math.min(1, k + 0.15); P.line([[m, m], [w - m, m], [w - m, h - m], [m, h - m], [m, m]], b[1]); });
+    [[1, 1, 0, 0], [-1, 1, w, 0], [1, -1, 0, h], [-1, -1, w, h]].forEach(function (q) {
+      var m = 20 * Math.min(1, k + 0.15), ox = q[2] + q[0] * m, oy = q[3] + q[1] * m, z = S * 0.36;
+      for (var n = 1; n < 4; n++) {
+        var a = [], t; for (t = 0; t <= 12; t++) { var g = t / 12 * PI / 2; a.push([ox + q[0] * Math.cos(g) * z * n / 3, oy + q[1] * Math.sin(g) * z * n / 3]); } P.line(a, n === 3 ? 1.5 : 0.9);
+      }
+      for (n = 1; n < 6; n++) { g = n / 6 * PI / 2; P.line([[ox + q[0] * Math.cos(g) * z * 0.36, oy + q[1] * Math.sin(g) * z * 0.36], [ox + q[0] * Math.cos(g) * z * 0.97, oy + q[1] * Math.sin(g) * z * 0.97]], 0.9, 0.7); }
+    });
+
+    // Гори на обрії
+    var my = tall ? h * 0.27 : h * 0.2;
+    [[0.1, 1], [0.19, 0.72], [0.31, 0.62], [0.69, 0.66], [0.81, 0.78], [0.91, 1]].forEach(function (m) { P.peak(w * m[0], my, S * 0.85 * m[1], S * 0.85 * m[1]); });
+
+    // Скеля під замком
+    x = [];
+    for (i = 0; i <= 40; i++) { var g = i / 40; x.push([pre[0] - S * 0.3 + (lib[0] - pre[0] + S * 0.6) * g, base + S * 0.1 + Math.sin(g * PI) * S * 0.24 + P.j(4)]); }
+    P.line(x, 1.6);
+    for (i = 2; i < 39; i++) for (var n = 0; n < 2; n++) P.line([[x[i][0] + P.j(5), x[i][1] + 2], [x[i][0] - S * 0.05 + P.j(4), x[i][1] + S * (0.09 + P.r() * 0.13)]], 0.9, 0.55);
+
+    // Замок: дальні вежі, стіни, головна вежа
+    var span = lib[0] - pre[0], top = room[1] - S * 0.62;
+    [[-0.36, 0.42, 0.30], [0.36, 0.45, 0.30], [-0.27, 0.62, 0.36], [0.28, 0.60, 0.34], [-0.17, 0.52, 0.30], [0.175, 0.70, 0.32]].forEach(function (t, q) {
+      P.tower(hall[0] + span * t[0], base, S * t[2], (base - top) * t[1], S * 0.5, q % 2 === 0);
+    });
+    [-1, 1].forEach(function (s) {
+      var a = hall[0] + s * span * 0.39, b = hall[0] + s * S * 0.3, l = Math.min(a, b), r = Math.max(a, b), t = base - S * 0.5;
+      P.shape([[l, base], [l, t], [r, t], [r, base]], 1.6);
+      var teeth = [[l, t]], z = S * 0.075; for (var q = l; q < r - z; q += z * 2) teeth.push([q, t - z], [q + z, t - z], [q + z, t], [q + z * 2, t]);
+      P.line(teeth, 1.3); P.hatch(r - S * 0.18, t + 4, S * 0.16, S * 0.42, 5);
+      for (q = l + S * 0.18; q < r - S * 0.1; q += S * 0.24) P.arch(q, base - S * 0.13, S * 0.08, S * 0.2, 0.85);
+    });
+    P.tower(room[0], base, S * 0.78, base - room[1] + S * 0.42, S * 0.6, true);
+    // Двері, яких ніхто не може знайти
+    P.clear([[room[0] - S * 0.36, room[1] + S * 0.4], [room[0] - S * 0.36, room[1] - S * 0.4], [room[0] + S * 0.36, room[1] - S * 0.4], [room[0] + S * 0.36, room[1] + S * 0.4]]);
+    P.arch(room[0], room[1] + S * 0.38, S * 0.56, S * 0.76); P.arch(room[0], room[1] + S * 0.38, S * 0.42, S * 0.66);
+    P.line([[room[0], room[1] + S * 0.38], [room[0], room[1] - S * 0.28]], 1.3);
+    [-1, 1].forEach(function (s) {
+      P.arc(room[0] + s * S * 0.1, room[1] + S * 0.18, S * 0.055, S * 0.09, 0, PI * 2, 1); P.arc(room[0] + s * S * 0.1, room[1] - S * 0.04, S * 0.055, S * 0.09, 0, PI * 2, 1);
+      P.arc(room[0] + s * S * 0.035, room[1] + S * 0.08, 1.8 * k, 1.8 * k, 0, PI * 2, 2);
+    });
+
+    // Велика зала
+    var hw = S * 0.88, hb = hall[1] + S * 0.42, ht = hall[1] - S * 0.12;
+    P.shape([[hall[0] - hw, hb], [hall[0] - hw, ht], [hall[0] + hw, ht], [hall[0] + hw, hb]], 1.8);
+    P.shape([[hall[0] - hw - S * 0.07, ht], [hall[0] - hw * 0.8, ht - S * 0.4], [hall[0] + hw * 0.8, ht - S * 0.4], [hall[0] + hw + S * 0.07, ht]], 1.8);
+    for (i = 1; i < 6; i++) P.line([[hall[0] - hw + S * 0.02 * i, ht - S * 0.065 * i], [hall[0] + hw - S * 0.02 * i, ht - S * 0.065 * i]], 0.8, 0.5);
+    for (i = 0; i < 40; i++) { x = hall[0] + P.j(hw / k * 0.9); y = ht - P.r() * S * 0.34; P.line([[x, y], [x, y + S * 0.05]], 0.8, 0.55); }
+    for (i = -3; i <= 3; i++) {
+      if (!i) continue;
+      P.arch(hall[0] + i * S * 0.235, hb - S * 0.07, S * 0.14, S * 0.4, 0.8);
+      P.line([[hall[0] + i * S * 0.235 + S * 0.118, hb], [hall[0] + i * S * 0.235 + S * 0.118, ht]], 1.2);
+    }
+    P.shape([[hall[0] - S * 0.19, hb], [hall[0] - S * 0.19, ht - S * 0.12], [hall[0], ht - S * 0.46], [hall[0] + S * 0.19, ht - S * 0.12], [hall[0] + S * 0.19, hb]], 1.8);
+    P.arch(hall[0], hb, S * 0.2, S * 0.32, 0.9);
+    P.arc(hall[0], ht - S * 0.09, S * 0.075, S * 0.075, 0, PI * 2, 1.3);
+    for (i = 0; i < 6; i++) P.line([[hall[0], ht - S * 0.09], [hall[0] + Math.cos(i * PI / 3) * S * 0.07, ht - S * 0.09 + Math.sin(i * PI / 3) * S * 0.07]], 0.9);
+
+    // Вежа старост на власній скелі
+    function rock(q, r, y0) {
+      var e = []; for (var n = 0; n <= 14; n++) { var a = n / 14; e.push([q[0] - r + 2 * r * a, y0 + Math.sin(a * PI) * r * 0.42 + P.j(4)]); } P.line(e, 1.5);
+      for (n = 1; n < 14; n++) P.line([[e[n][0], e[n][1]], [e[n][0] + P.j(3), y0 + 3]], 0.9, 0.55);
+      P.line([[q[0] - r, y0], [q[0] + r, y0]], 1.4);
+    }
+    rock(pre, S * 0.52, pre[1] + S * 0.38);
+    P.tower(pre[0] - S * 0.3, pre[1] + S * 0.38, S * 0.24, S * 0.42, S * 0.3);
+    P.tower(pre[0] + S * 0.06, pre[1] + S * 0.38, S * 0.42, S * 0.72, S * 0.54, true);
+
+    // Бібліотека: будівля з куполом і стос книжок
+    rock(lib, S * 0.56, lib[1] + S * 0.38);
+    P.shape([[lib[0] - S * 0.44, lib[1] + S * 0.38], [lib[0] - S * 0.44, lib[1] - S * 0.04], [lib[0] + S * 0.3, lib[1] - S * 0.04], [lib[0] + S * 0.3, lib[1] + S * 0.38]], 1.7);
+    var dome = []; for (i = 0; i <= 16; i++) { g = PI + PI * i / 16; dome.push([lib[0] - S * 0.07 + Math.cos(g) * S * 0.3, lib[1] - S * 0.1 + Math.sin(g) * S * 0.36]); }
+    P.shape(dome, 1.8); P.line([[lib[0] - S * 0.43, lib[1] - S * 0.09], [lib[0] + S * 0.29, lib[1] - S * 0.09]], 1.5);
+    for (i = -2; i <= 2; i++) P.arc(lib[0] - S * 0.07, lib[1] - S * 0.1, S * 0.07 * Math.abs(i) * 2 + 1, S * 0.35, i < 0 ? PI : -PI / 2, i < 0 ? PI * 1.5 : 0, 0.9, 0.7);
+    P.line([[lib[0] - S * 0.07, lib[1] - S * 0.46], [lib[0] - S * 0.07, lib[1] - S * 0.6]], 1.5);
+    for (i = 0; i < 4; i++) P.arch(lib[0] - S * 0.34 + i * S * 0.18, lib[1] + S * 0.32, S * 0.1, S * 0.3, 0.85);
+    [[0, 0.34, 0.1], [0.03, 0.28, 0.09], [-0.02, 0.31, 0.1], [0.04, 0.24, 0.08]].reduce(function (yy, b) {
+      var l = lib[0] + S * (0.29 + b[0]), z = S * b[1], u = S * b[2];
+      P.shape([[l, yy], [l, yy - u], [l + z, yy - u], [l + z, yy]], 1.5); P.line([[l + z * 0.16, yy], [l + z * 0.16, yy - u]], 1.2); P.line([[l + z * 0.24, yy - u * 0.5], [l + z, yy - u * 0.5]], 0.7, 0.6);
+      return yy - u;
+    }, lib[1] + S * 0.42);
+
+    // Поле для квідичу
+    P.clear(P.arc(pitch[0], pitch[1] + S * 0.2, S * 0.72, S * 0.25, 0, PI * 2, 1.8)); P.arc(pitch[0], pitch[1] + S * 0.2, S * 0.72, S * 0.25, 0, PI * 2, 1.8);
+    P.arc(pitch[0], pitch[1] + S * 0.2, S * 0.6, S * 0.19, 0, PI * 2, 0.9, 0.7);
+    [-0.66, -0.42, 0.42, 0.66].forEach(function (o) {
+      var a = pitch[0] + S * o, b = pitch[1] + S * (Math.abs(o) > 0.5 ? 0.24 : 0.06), z = S * 0.075, t = b - S * 0.46;
+      P.shape([[a - z, b], [a - z * 0.8, t], [a + z * 0.8, t], [a + z, b]], 1.4); P.hatch(a, t + 3, z * 0.8, S * 0.42, 5);
+      P.shape([[a - z * 1.3, t], [a, t - S * 0.16], [a + z * 1.3, t]], 1.4); P.fill([[a, t - S * 0.16], [a, t - S * 0.28], [a + S * 0.12, t - S * 0.23]], 0.9);
+    });
+    [[-0.17, 0.42], [0, 0.6], [0.17, 0.42]].forEach(function (o) {
+      var a = pitch[0] + S * o[0], b = pitch[1] + S * 0.24, t = b - S * o[1];
+      P.line([[a, b], [a, t]], 2); P.arc(a, t - S * 0.085, S * 0.085, S * 0.085, 0, PI * 2, 2.1);
+    });
+
+    // Озеро
+    var ly = tall ? h * 0.93 : h * 0.86, lx = tall ? w * 0.84 : w * 0.85, lr = tall ? S * 0.85 : S * 1.05;
+    P.arc(lx, ly, lr, lr * 0.4, 0, PI * 2, 1.6); P.arc(lx, ly, lr * 0.94, lr * 0.35, 0.3, 2.6, 0.9, 0.6);
+    for (i = 0; i < 9; i++) P.wave(lx - lr * 0.62 + P.r() * lr * 0.9, ly - lr * 0.24 + i * lr * 0.06, S * 0.24);
+    [[-0.3, 0.42, 1], [-0.08, 0.6, -1], [0.16, 0.5, 1], [0.38, 0.34, -1]].forEach(function (t) {
+      var a = lx + lr * t[0], v = S * t[1], e = [], f = [];
+      for (var n = 0; n <= 16; n++) { var u = n / 16, cx = a + t[2] * Math.sin(u * 4.6) * S * 0.09 * (0.3 + u), z = S * 0.05 * (1 - u * 0.88); e.push([cx - z, ly + S * 0.06 - v * u]); f.push([cx + z, ly + S * 0.06 - v * u]); }
+      P.clear(e.concat(f.slice().reverse())); P.line(e, 1.5); P.line(f, 1.5);
+      for (n = 2; n < 14; n += 2) P.arc(f[n][0] - S * 0.02, f[n][1], S * 0.011, S * 0.011, 0, PI * 2, 0.9);
+    });
+
+    // Заборонений ліс
+    var trees = [];
+    for (i = 0; i < 40; i++) { var a = P.r() * PI * 2, q = Math.sqrt(P.r()); trees.push([wood[0] + Math.cos(a) * q * S * 0.95, wood[1] + S * 0.12 + Math.sin(a) * q * S * 0.42, S * (0.36 + P.r() * 0.26)]); }
+    trees.sort(function (m, n) { return m[1] - n[1]; }).forEach(function (t) { if (t[0] > S * 0.35) P.pine(t[0], t[1] + S * 0.1, t[2]); });
+
+    // Підземелля: печера в розрізі
+    var cave = []; for (i = 0; i <= 26; i++) { g = PI + PI * i / 26; cave.push([dun[0] + Math.cos(g) * S * (0.74 + P.r() * 0.05), dun[1] + S * 0.4 + Math.sin(g) * S * (0.76 + P.r() * 0.05)]); }
+    P.shape(cave, 2);
+    for (i = 1; i < 26; i++) { var o = cave[i], vx = o[0] - dun[0], vy = o[1] - dun[1] - S * 0.4; P.line([[o[0] + vx * 0.02, o[1] + vy * 0.02], [o[0] + vx * (0.12 + P.r() * 0.08), o[1] + vy * (0.12 + P.r() * 0.08)]], 1, 0.65); }
+    [-1, 1].forEach(function (s) { P.arch(dun[0] + s * S * 0.42, dun[1] + S * 0.4, S * 0.24, S * 0.48, 0.16); P.line([[dun[0] + s * S * 0.42, dun[1] + S * 0.4], [dun[0] + s * S * 0.42, dun[1] - S * 0.08]], 0.9); });
+    var pot = []; for (i = 0; i <= 18; i++) { g = -0.35 + (PI + 0.7) * i / 18; pot.push([dun[0] + Math.cos(g) * S * 0.21, dun[1] + S * 0.17 + Math.sin(g) * S * 0.18]); }
+    P.shape(pot, 2); P.clear(P.arc(dun[0], dun[1] + S * 0.1, S * 0.22, S * 0.05, 0, PI * 2, 1.8)); P.arc(dun[0], dun[1] + S * 0.1, S * 0.22, S * 0.05, 0, PI * 2, 1.8);
+    P.hatch(dun[0] + S * 0.04, dun[1] + S * 0.17, S * 0.14, S * 0.13, 4);
+    [-0.13, 0.13].forEach(function (s) { P.line([[dun[0] + S * s, dun[1] + S * 0.3], [dun[0] + S * s * 1.4, dun[1] + S * 0.4]], 2); });
+    for (i = 0; i < 3; i++) { var st = []; for (n = 0; n <= 12; n++) st.push([dun[0] + S * (i - 1) * 0.11 + Math.sin(n * 0.8 + i) * S * 0.035, dun[1] + S * 0.05 - n * S * 0.026]); P.line(st, 1.2, 0.8); }
+
+    // Роза вітрів
+    var rx = tall ? w * 0.16 : w * 0.075, ryy = tall ? h * 0.9 : h * 0.86, R = S * (tall ? 0.42 : 0.4);
+    P.arc(rx, ryy, R * 0.62, R * 0.62, 0, PI * 2, 1.3); P.arc(rx, ryy, R * 0.55, R * 0.55, 0, PI * 2, 0.8);
+    for (i = 0; i < 8; i++) {
+      var an = (i % 2 ? PI / 4 : 0) + Math.floor(i / 2) * PI / 2, len = 0; an = i * PI / 4; len = i % 2 ? R * 0.6 : R;
+      var tip = [rx + Math.cos(an) * len, ryy + Math.sin(an) * len], z1 = [rx + Math.cos(an + PI / 4) * R * 0.18, ryy + Math.sin(an + PI / 4) * R * 0.18], z2 = [rx + Math.cos(an - PI / 4) * R * 0.18, ryy + Math.sin(an - PI / 4) * R * 0.18];
+      P.shape([[rx, ryy], z1, tip], 1.2); P.fill([[rx, ryy], z2, tip], 0.92);
+    }
+
+    // Місце під підписи
+    p.forEach(function (q, n) {
+      var lw = S * [1.25, 1.35, 1.25, 1.45, 1.1, 1.2, 1.35][n], yy = q[1] + S * 0.62, gr;
+      c.save(); c.globalCompositeOperation = 'destination-out'; c.translate(q[0], yy); c.scale(lw / 2, S * 0.2);
+      gr = c.createRadialGradient(0, 0, 0.55, 0, 0, 1.15); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = gr; c.fillRect(-1.2, -1.2, 2.4, 2.4); c.restore();
+    });
   }
 
+  /* ---------- Точки й сліди ---------- */
   function points() {
     var d = State.data;
-    el('map-points').innerHTML = CONTENT.chapters.map(function (c, i) {
+    el('map-points').innerHTML = CONTENT.chapters.map(function (c) {
       var st = c.id < d.chapter ? 'done' : c.id === d.chapter ? 'now' : 'closed';
-      return '<button type="button" class="point ' + st + '" data-id="' + c.id + '">' +
-        '<span class="glow"></span><svg viewBox="0 0 64 64" aria-hidden="true">' + ICONS[c.icon] + '</svg>' +
-        '<span class="name">' + c.name + '</span></button>';
+      return '<button type="button" class="point ' + st + '" data-id="' + c.id + '"><span class="tag"><b class="name">' + c.name + '</b></span></button>';
     }).join('');
   }
 
-  // Розставляє точки й сліди за справжнім розміром карти. animate: пустити сліди до поточної точки.
-  function layout(animate) {
+  var memo = '';
+  function layout(fresh) {
     var box = el('map'), w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
-    var o = h > w ? 1 : 0;
+    var o = h > w ? 1 : 0, S = o ? Math.min(w * 0.155, h * 0.125) : Math.min(w * 0.1, h * 0.172);
     var all = [GATE].concat(POS).map(function (p) { return [p[o][0] * w / 100, p[o][1] * h / 100]; });
+    var key = [w, h, State.data.chapter].join();
+    if (key !== memo || fresh) {
+      memo = key;
+      draw(w, h, all.slice(1), all[0], S);
+      var r = box.getBoundingClientRect(), a = el('app').getBoundingClientRect();
+      if (Stage.ok) Stage.setMap({ ink: ink, x: r.left - a.left, y: r.top - a.top, w: w, h: h, points: all.slice(1), gate: all[0], now: State.data.chapter });
+      else if (!ink.parentNode) { ink.id = 'map-ink'; box.insertBefore(ink, box.firstChild); }
+    }
     Array.prototype.forEach.call(el('map-points').children, function (b, i) {
-      b.style.left = all[i + 1][0] + 'px';
-      b.style.top = all[i + 1][1] + 'px';
+      b.style.left = all[i + 1][0] + 'px'; b.style.top = all[i + 1][1] + 'px';
+      b.style.width = Math.max(64, S * 1.24) + 'px'; b.style.height = Math.max(56, S * 1.42) + 'px';
     });
 
-    var svg = el('map-steps'), out = '', n = State.data.chapter, gap = Math.max(17, Math.min(w, h) / 30);
+    var svg = el('map-steps'), out = '', n = State.data.chapter, gap = Math.max(12, S * 0.19), z = Math.max(0.62, S / 105);
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     for (var k = 0; k < n; k++) {
-      var a = all[k], b = all[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
-      // Шлях трохи вигнутий, і сліди не заходять на значки.
-      var bend = (k % 2 ? 1 : -1) * len * 0.12, nx = -dy / len, ny = dx / len, last = k === n - 1;
-      var from = k ? 44 : 0, count = Math.floor((len - from - 46) / gap);
+      var p = all[k], q = all[k + 1], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy), last = k === n - 1;
+      var bend = (k % 2 ? 1 : -1) * len * 0.16, nx = -dy / len, ny = dx / len, from = k ? S * 0.72 : 0;
+      var count = Math.max(2, Math.floor((len - from - S * 0.72) / gap)), loop = count * 0.3 + 3.2;
       for (var j = 0; j <= count; j++) {
-        var t = (from + j * gap) / len, u = 4 * t * (1 - t), side = j % 2 ? 5 : -5;
-        var x = a[0] + dx * t + nx * (bend * u + side), y = a[1] + dy * t + ny * (bend * u + side);
+        var t = (from + j * gap) / len, u = 4 * t * (1 - t), side = (j % 2 ? 5.5 : -5.5) * z;
+        var x = p[0] + dx * t + nx * (bend * u + side), y = p[1] + dy * t + ny * (bend * u + side);
         var ang = Math.atan2(dy + ny * bend * 4 * (1 - 2 * t), dx + nx * bend * 4 * (1 - 2 * t)) * 180 / Math.PI + 90;
-        out += '<g class="' + (last ? 'step fresh' : 'step') + (last && animate ? ' walk' : '') + '"' +
-          (last && animate ? ' style="animation-delay:' + (0.4 + j * 0.16).toFixed(2) + 's"' : '') + '>' +
-          '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + ang.toFixed(0) + ')">' +
-          '<ellipse cx="0" cy="-3" rx="2.7" ry="4.6"/><ellipse cx="0" cy="5" rx="2" ry="2.3"/></g></g>';
+        out += '<g class="step' + (last ? ' walk' : '') + '"' + (last ? ' style="animation-duration:' + loop.toFixed(1) + 's;animation-delay:' + (j * 0.3).toFixed(1) + 's"' : '') + '>' +
+          '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + ang.toFixed(0) + ') scale(' + z.toFixed(2) + ')">' +
+          '<path d="M0-8.500C3.200-8.500 3.900-5 3.300-2 2.900 0 2.400 1.200 0 1.200S-2.900 0-3.300-2C-3.900-5-3.200-8.500 0-8.500zM-2.200 3h4.400c.5 3-.4 5.200-2.200 5.200S-2.700 6-2.200 3z"/></g></g>';
       }
     }
     svg.innerHTML = out;
   }
 
   return {
-    init: drawArt,
-    render: function (animate) { points(); layout(animate); },
+    render: function () { points(); layout(true); },
     layout: function () { layout(false); }
   };
 })();

@@ -30,20 +30,43 @@ var App = (function () {
   /* ---------- Екрани ---------- */
   function show(name) {
     ['entry', 'map'].forEach(function (n) { el('screen-' + n).hidden = n !== name; });
+    el('app').classList.toggle('at-entry', name === 'entry');
   }
 
-  function start(animate) {
+  // slow: карта вперше малюється на очах, інакше проступає швидко
+  function start(slow) {
     bar();
-    if (State.data.entered) { show('map'); GameMap.render(!!animate); }
-    else { resetEntry(); show('entry'); }
+    if (State.data.entered) {
+      show('map');
+      placeMoon();
+      el('map').className = Stage.ok && !calm.matches ? 'drawing' : '';
+      GameMap.render();
+      Stage.openMap(!slow, function () { el('map').className = 'ready'; });
+      Sound.play('ink');
+    } else {
+      resetEntry();
+      show('entry');
+      placeMoon();
+      Stage.home();
+    }
+  }
+
+  // На вході місяць справжній, у небі: кнопку ставимо точно на нього.
+  function placeMoon() {
+    var m = document.querySelector('.moon'), entry = !State.data.entered && Stage.ok;
+    m.removeAttribute('style');
+    if (!entry) return;
+    var p = Stage.moon(), r = Math.max(30, p.r * 1.2);
+    m.style.cssText = 'position:absolute;width:' + 2 * r + 'px;height:' + 2 * r + 'px;left:' + Math.max(0, p.x - r) + 'px;top:' + Math.max(0, p.y - r) + 'px';
   }
 
   /* ---------- Вхід ---------- */
   function resetEntry() {
     misses = 0; busy = false;
-    el('folded').hidden = false;
-    el('folded').classList.remove('open');
-    el('gate').hidden = true;
+    el('cover').hidden = false;
+    el('cover').className = '';
+    el('scroll').hidden = true;
+    el('scroll').className = '';
     el('gate-a').value = '';
     el('gate-msg').textContent = '';
     el('gate-help').hidden = true;
@@ -52,13 +75,24 @@ var App = (function () {
   function unfold() {
     if (busy) return;
     busy = true;
+    el('cover').className = 'gone';
+    if (Stage.ok) { Sound.play('burst'); Stage.burst(unroll); }
+    else unroll();
+  }
+
+  // Сувій розгортається згори вниз: вікно їде вниз, вміст стоїть на місці.
+  function unroll() {
+    el('cover').hidden = true;
+    el('scroll').hidden = false;
     Sound.play('paper');
-    el('folded').classList.add('open');
-    wait(750, function () {
-      el('folded').hidden = true;
-      el('gate').hidden = false;
-      busy = false;
-    });
+    var sheet = el('scroll').querySelector('.sheet'), slide = sheet.firstChild, low = el('scroll').querySelector('.roll-bottom');
+    var h = sheet.offsetHeight;
+    busy = false;
+    if (calm.matches || !sheet.animate) return;
+    var o = { duration: 1100, easing: 'cubic-bezier(.3,.1,.2,1)' };
+    sheet.animate([{ transform: 'translateY(' + -h + 'px)' }, { transform: 'none' }], o);
+    slide.animate([{ transform: 'translateY(' + h + 'px)' }, { transform: 'none' }], o);
+    low.animate([{ transform: 'translateY(' + -h + 'px)' }, { transform: 'none' }], o);
   }
 
   function answer(e) {
@@ -72,6 +106,7 @@ var App = (function () {
       el('gate-help').hidden = misses < E.wrong.length;
       el('gate-a').value = '';
       Sound.play('wrong');
+      Stage.wrong();
       el('gate').classList.remove('shake');
       void el('gate').offsetWidth;
       el('gate').classList.add('shake');
@@ -82,22 +117,21 @@ var App = (function () {
     State.data.entered = true;
     State.save();
     Sound.play('magic');
-    spill(function () { start(true); busy = false; });
+    wait(350, depart);
   }
 
-  // Чорнило заливає екран, під ним змінюється сцена.
-  function spill(change) {
-    var ink = el('ink'), s = '';
-    [[50, 45], [18, 25], [82, 30], [28, 80], [76, 78]].forEach(function (p, i) {
-      s += '<i style="left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:' + i * 0.09 + 's"></i>';
-    });
-    ink.innerHTML = s;
-    ink.className = '';
-    ink.hidden = false;
-    wait(1300, function () {
-      change();
-      ink.className = 'dry';
-      wait(1100, function () { ink.hidden = true; ink.innerHTML = ''; });
+  // Політ над озером до замку, спалах, і на його місці карта.
+  function depart() {
+    el('scroll').className = 'gone';
+    if (!Stage.ok) { start(true); busy = false; return; }
+    Sound.play('fly');
+    Stage.fly(function () {
+      el('flash').className = 'on';
+      wait(420, function () {
+        start(true);
+        el('flash').className = 'off';
+        busy = false;
+      });
     });
   }
 
@@ -130,11 +164,15 @@ var App = (function () {
     document.documentElement.style.setProperty('--h', h + 'px');
     document.documentElement.classList.toggle('short', h < 500);
     window.scrollTo(0, 0);
+    Stage.layout();
+    placeMoon();
     if (!el('screen-map').hidden) GameMap.layout();
   }
 
   function init() {
+    el('title').textContent = E.title;
     el('folded-hint').textContent = E.folded;
+    if (Stage.ok) document.documentElement.style.setProperty('--paper-img', 'url(' + Stage.paperImage(900, 640) + ')');
     el('gate-lead').textContent = E.lead;
     el('gate-q').textContent = E.question;
     el('gate-ok').textContent = E.ok;
@@ -164,9 +202,10 @@ var App = (function () {
     window.addEventListener('resize', fit);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
 
-    GameMap.init();
-    start();
     fit();
+    start();
+    // Перший кадр сцени готовий: піднімаємо завісу.
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el('veil').className = 'up'; }); });
   }
 
   return { init: init, start: start, bar: bar, modal: modal, closeModal: closeModal };

@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#12131f">
+  <meta name="theme-color" content="#080a18">
   <meta name="format-detection" content="telephone=no">
   <title>Розбитий часоворот</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <div id="app">
+    <canvas id="stage" aria-hidden="true"></canvas>
 
     <header id="bar">
       <button class="moon" type="button" aria-label="Місяць"><span class="moon-disc"></span></button>
-      <div id="shards" aria-label="Уламки часоворота"></div>
+      <div id="shards" role="img"></div>
       <div id="clock" aria-label="Годинник">23:59</div>
       <div id="coins" aria-label="Ґалеони"><span class="coin"></span><b id="coins-n">0</b></div>
       <button id="mute" type="button"></button>
@@ -23,16 +24,13 @@
 
     <main id="screens">
       <section id="screen-entry" class="screen" hidden>
-        <div class="candle candle-l"><i></i></div>
-        <div class="candle candle-r"><i></i></div>
-        <div id="scroll">
-          <button id="folded" type="button">
-            <span class="fold fold-l"></span>
-            <span class="fold fold-r"></span>
-            <span class="wax"></span>
-            <span id="folded-hint"></span>
-          </button>
-          <form id="gate" class="parchment" autocomplete="off" novalidate hidden>
+        <div id="cover">
+          <h1 id="title"></h1>
+          <button id="folded" type="button"><span id="folded-hint"></span></button>
+        </div>
+        <div id="scroll" hidden>
+          <span class="roll roll-top"></span>
+          <div class="sheet"><div class="slide"><form id="gate" class="paper" autocomplete="off" novalidate>
             <p id="gate-lead" class="lead"></p>
             <label id="gate-q" for="gate-a"></label>
             <div class="row">
@@ -41,28 +39,31 @@
             </div>
             <p id="gate-msg" aria-live="polite"></p>
             <button id="gate-help" class="btn btn-quiet" type="button" hidden></button>
-          </form>
+          </form></div></div>
+          <span class="roll roll-bottom"></span>
         </div>
       </section>
 
       <section id="screen-map" class="screen" hidden>
-        <div id="map" class="parchment">
-          <svg id="map-art" viewBox="0 0 1000 700" aria-hidden="true"></svg>
+        <div id="map">
           <svg id="map-steps" aria-hidden="true"></svg>
           <div id="map-points"></div>
         </div>
       </section>
     </main>
 
-    <div id="ink" aria-hidden="true" hidden></div>
-    <div id="modal" hidden><div id="modal-box" class="parchment" role="dialog" aria-modal="true"></div></div>
+    <div id="flash" aria-hidden="true"></div>
+    <div id="modal" hidden><div id="modal-box" class="paper" role="dialog" aria-modal="true"></div></div>
+    <div id="veil" aria-hidden="true"></div>
   </div>
 
-  <script src="js/content.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/map.js"></script>
-  <script src="js/keeper.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/content.js?v=2"></script>
+  <script src="js/state.js?v=2"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/stage.js?v=2"></script>
+  <script src="js/map.js?v=2"></script>
+  <script src="js/keeper.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
