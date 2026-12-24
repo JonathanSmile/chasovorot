@@ -91,7 +91,74 @@ var GameMap = (function () {
     return P;
   }
 
-  /* ---------- Малюнок ---------- */
+  function frame(P, w, h, S, k) {
+    var PI = Math.PI, g;
+    [[14, 2], [20, 0.9]].forEach(function (b) { var m = b[0] * Math.min(1, k + 0.15); P.line([[m, m], [w - m, m], [w - m, h - m], [m, h - m], [m, m]], b[1]); });
+    [[1, 1, 0, 0], [-1, 1, w, 0], [1, -1, 0, h], [-1, -1, w, h]].forEach(function (q) {
+      var m = 20 * Math.min(1, k + 0.15), ox = q[2] + q[0] * m, oy = q[3] + q[1] * m, z = S * 0.36;
+      for (var n = 1; n < 4; n++) {
+        var a = [], t, g; for (t = 0; t <= 12; t++) { g = t / 12 * PI / 2; a.push([ox + q[0] * Math.cos(g) * z * n / 3, oy + q[1] * Math.sin(g) * z * n / 3]); } P.line(a, n === 3 ? 1.5 : 0.9);
+      }
+      for (n = 1; n < 6; n++) { g = n / 6 * PI / 2; P.line([[ox + q[0] * Math.cos(g) * z * 0.36, oy + q[1] * Math.sin(g) * z * 0.36], [ox + q[0] * Math.cos(g) * z * 0.97, oy + q[1] * Math.sin(g) * z * 0.97]], 0.9, 0.7); }
+    });
+  }
+  function lake(P, lx, ly, lr, S) {
+    var PI = Math.PI, i;
+    P.arc(lx, ly, lr, lr * 0.4, 0, PI * 2, 1.6); P.arc(lx, ly, lr * 0.94, lr * 0.35, 0.3, 2.6, 0.9, 0.6);
+    for (i = 0; i < 9; i++) P.wave(lx - lr * 0.62 + P.r() * lr * 0.9, ly - lr * 0.24 + i * lr * 0.06, S * 0.24);
+    [[-0.3, 0.42, 1], [-0.08, 0.6, -1], [0.16, 0.5, 1], [0.38, 0.34, -1]].forEach(function (t) {
+      var a = lx + lr * t[0], v = S * t[1], e = [], f = [];
+      for (var n = 0; n <= 16; n++) { var u = n / 16, cx = a + t[2] * Math.sin(u * 4.6) * S * 0.09 * (0.3 + u), z = S * 0.05 * (1 - u * 0.88); e.push([cx - z, ly + S * 0.06 - v * u]); f.push([cx + z, ly + S * 0.06 - v * u]); }
+      P.clear(e.concat(f.slice().reverse())); P.line(e, 1.5); P.line(f, 1.5);
+      for (n = 2; n < 14; n += 2) P.arc(f[n][0] - S * 0.02, f[n][1], S * 0.011, S * 0.011, 0, PI * 2, 0.9);
+    });
+  }
+  function rose(P, rx, ryy, R) {
+    var PI = Math.PI, i;
+    P.arc(rx, ryy, R * 0.62, R * 0.62, 0, PI * 2, 1.3); P.arc(rx, ryy, R * 0.55, R * 0.55, 0, PI * 2, 0.8);
+    for (i = 0; i < 8; i++) {
+      var an = (i % 2 ? PI / 4 : 0) + Math.floor(i / 2) * PI / 2, len = 0; an = i * PI / 4; len = i % 2 ? R * 0.6 : R;
+      var tip = [rx + Math.cos(an) * len, ryy + Math.sin(an) * len], z1 = [rx + Math.cos(an + PI / 4) * R * 0.18, ryy + Math.sin(an + PI / 4) * R * 0.18], z2 = [rx + Math.cos(an - PI / 4) * R * 0.18, ryy + Math.sin(an - PI / 4) * R * 0.18];
+      P.shape([[rx, ryy], z1, tip], 1.2); P.fill([[rx, ryy], z2, tip], 0.92);
+    }
+  }
+
+  /* ---------- Земля для тривимірної карти ---------- */
+  function ground(w, h, spots, u) {
+    ink.width = w; ink.height = h;
+    var c = ink.getContext('2d'), k = u / 95, P = Pen(c, k), tall = h > w, PI = Math.PI, i, n;
+    c.strokeStyle = c.fillStyle = '#23130a'; c.lineCap = c.lineJoin = 'round';
+    function at(q) { return [w / 2 + q[0] * u, h / 2 + q[1] * u]; }
+    var all = [spots.gate].concat(spots.points).map(at);
+    frame(P, w, h, u * 1.5, k * 1.1);
+    // Горизонталі навколо кожного місця
+    all.slice(1).forEach(function (q, j) {
+      for (n = 0; n < 4; n++) {
+        var r = u * (2.12 + n * 0.17), a, e = [];
+        for (i = 0; i <= 60; i++) { a = i / 60 * PI * 2; var m = r * (1 + 0.07 * Math.sin(a * 3 + j * 2 + n * 0.3) + 0.04 * Math.sin(a * 5 + j)); e.push([q[0] + Math.cos(a) * m, q[1] + Math.sin(a) * m * 0.78]); }
+        P.line(e, n ? 0.8 : 1.3, 0.55 - n * 0.1);
+      }
+    });
+    // Стежки
+    for (i = 0; i < 7; i++) {
+      var a = all[i], b = all[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), s = i % 2 ? 1 : -1;
+      for (var d = u * 1.2; d < len - u * 1.2; d += u * 0.24) { var t = d / len, z = 4 * t * (1 - t) * len * 0.2 * s, x = a[0] + dx * t - dy / len * z, y = a[1] + dy * t + dx / len * z; P.line([[x, y], [x + dx / len * u * 0.11, y + dy / len * u * 0.11]], 1.6, 0.5); }
+    }
+    var L = at(tall ? [4.3, 7.2] : [7.3, 5.05]); lake(P, L[0], L[1], u * (tall ? 1.35 : 1.6), u * 1.1);
+    var R = at(tall ? [-4.6, 6.6] : [-8.1, 4.7]); rose(P, R[0], R[1], u * 0.85);
+    // Горбки, трава й самотні ялинки у вільних місцях
+    var busy = all.slice(1).map(function (q) { return [q[0], q[1], 2.75]; }).concat([[L[0], L[1], 2], [R[0], R[1], 1.3], [all[0][0], all[0][1], 1]]), put = 0;
+    for (i = 0; i < 900 && put < 60; i++) {
+      var hx = u * 0.9 + P.r() * (w - u * 1.8), hy = u * 0.9 + P.r() * (h - u * 1.8);
+      if (busy.some(function (q) { return Math.hypot(q[0] - hx, (q[1] - hy) * 1.15) < q[2] * u; })) continue;
+      busy.push([hx, hy, 0.62]); put++;
+      if (put % 3 === 0) P.pine(hx, hy + u * 0.2, u * (0.42 + P.r() * 0.2));
+      else if (put % 3 === 1) { P.arc(hx, hy, u * 0.3, u * 0.17, PI, PI * 2, 1.4); for (n = 0; n < 5; n++) P.line([[hx + u * (0.05 + n * 0.045), hy - u * (0.14 - n * 0.022)], [hx + u * (0.1 + n * 0.045), hy - u * 0.01]], 0.8, 0.6); }
+      else for (n = -1; n < 2; n++) P.line([[hx + n * u * 0.05, hy], [hx + n * u * 0.09, hy - u * 0.12]], 1.1, 0.7);
+    }
+  }
+
+  /* ---------- Малюнок (запасний варіант без 3D) ---------- */
   function draw(w, h, p, gate, S) {
     var d = Math.min(window.devicePixelRatio || 1, 2, 2400 / Math.max(w, h));
     ink.width = Math.round(w * d); ink.height = Math.round(h * d);
@@ -100,15 +167,7 @@ var GameMap = (function () {
     var k = S / 105, P = Pen(c, k), tall = h > w, i, x, y, PI = Math.PI;
     var hall = p[0], pitch = p[1], lib = p[2], wood = p[3], dun = p[4], pre = p[5], room = p[6], base = hall[1] + S * 0.42;
 
-    // Рамка
-    [[14, 2], [20, 0.9]].forEach(function (b) { var m = b[0] * Math.min(1, k + 0.15); P.line([[m, m], [w - m, m], [w - m, h - m], [m, h - m], [m, m]], b[1]); });
-    [[1, 1, 0, 0], [-1, 1, w, 0], [1, -1, 0, h], [-1, -1, w, h]].forEach(function (q) {
-      var m = 20 * Math.min(1, k + 0.15), ox = q[2] + q[0] * m, oy = q[3] + q[1] * m, z = S * 0.36;
-      for (var n = 1; n < 4; n++) {
-        var a = [], t; for (t = 0; t <= 12; t++) { var g = t / 12 * PI / 2; a.push([ox + q[0] * Math.cos(g) * z * n / 3, oy + q[1] * Math.sin(g) * z * n / 3]); } P.line(a, n === 3 ? 1.5 : 0.9);
-      }
-      for (n = 1; n < 6; n++) { g = n / 6 * PI / 2; P.line([[ox + q[0] * Math.cos(g) * z * 0.36, oy + q[1] * Math.sin(g) * z * 0.36], [ox + q[0] * Math.cos(g) * z * 0.97, oy + q[1] * Math.sin(g) * z * 0.97]], 0.9, 0.7); }
-    });
+    frame(P, w, h, S, k);
 
     // Гори на обрії
     var my = tall ? h * 0.27 : h * 0.2;
@@ -197,14 +256,7 @@ var GameMap = (function () {
 
     // Озеро
     var ly = tall ? h * 0.93 : h * 0.86, lx = tall ? w * 0.84 : w * 0.85, lr = tall ? S * 0.85 : S * 1.05;
-    P.arc(lx, ly, lr, lr * 0.4, 0, PI * 2, 1.6); P.arc(lx, ly, lr * 0.94, lr * 0.35, 0.3, 2.6, 0.9, 0.6);
-    for (i = 0; i < 9; i++) P.wave(lx - lr * 0.62 + P.r() * lr * 0.9, ly - lr * 0.24 + i * lr * 0.06, S * 0.24);
-    [[-0.3, 0.42, 1], [-0.08, 0.6, -1], [0.16, 0.5, 1], [0.38, 0.34, -1]].forEach(function (t) {
-      var a = lx + lr * t[0], v = S * t[1], e = [], f = [];
-      for (var n = 0; n <= 16; n++) { var u = n / 16, cx = a + t[2] * Math.sin(u * 4.6) * S * 0.09 * (0.3 + u), z = S * 0.05 * (1 - u * 0.88); e.push([cx - z, ly + S * 0.06 - v * u]); f.push([cx + z, ly + S * 0.06 - v * u]); }
-      P.clear(e.concat(f.slice().reverse())); P.line(e, 1.5); P.line(f, 1.5);
-      for (n = 2; n < 14; n += 2) P.arc(f[n][0] - S * 0.02, f[n][1], S * 0.011, S * 0.011, 0, PI * 2, 0.9);
-    });
+    lake(P, lx, ly, lr, S);
 
     // Заборонений ліс
     var trees = [];
@@ -224,12 +276,7 @@ var GameMap = (function () {
 
     // Роза вітрів
     var rx = tall ? w * 0.16 : w * 0.075, ryy = tall ? h * 0.9 : h * 0.86, R = S * (tall ? 0.42 : 0.4);
-    P.arc(rx, ryy, R * 0.62, R * 0.62, 0, PI * 2, 1.3); P.arc(rx, ryy, R * 0.55, R * 0.55, 0, PI * 2, 0.8);
-    for (i = 0; i < 8; i++) {
-      var an = (i % 2 ? PI / 4 : 0) + Math.floor(i / 2) * PI / 2, len = 0; an = i * PI / 4; len = i % 2 ? R * 0.6 : R;
-      var tip = [rx + Math.cos(an) * len, ryy + Math.sin(an) * len], z1 = [rx + Math.cos(an + PI / 4) * R * 0.18, ryy + Math.sin(an + PI / 4) * R * 0.18], z2 = [rx + Math.cos(an - PI / 4) * R * 0.18, ryy + Math.sin(an - PI / 4) * R * 0.18];
-      P.shape([[rx, ryy], z1, tip], 1.2); P.fill([[rx, ryy], z2, tip], 0.92);
-    }
+    rose(P, rx, ryy, R);
 
     // Місце під підписи
     p.forEach(function (q, n) {
@@ -241,16 +288,37 @@ var GameMap = (function () {
   }
 
   /* ---------- Точки й сліди ---------- */
+  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  var LOCK = '<svg viewBox="0 0 20 20"><path d="M6 9V6.500a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="9" width="12" height="8.500" rx="1.800" fill="currentColor"/></svg>';
   function points() {
     var d = State.data;
-    el('map-points').innerHTML = CONTENT.chapters.map(function (c) {
+    el('map-points').innerHTML = CONTENT.chapters.map(function (c, i) {
       var st = c.id < d.chapter ? 'done' : c.id === d.chapter ? 'now' : 'closed';
-      return '<button type="button" class="point ' + st + '" data-id="' + c.id + '"><span class="tag"><b class="name">' + c.name + '</b></span></button>';
+      return '<button type="button" class="point ' + st + '" data-id="' + c.id + '"><span class="tag"><b class="name"><i class="num">' + (st === 'closed' ? LOCK : ROMAN[i]) + '</i>' + c.name + '</b></span></button>';
     }).join('');
   }
 
+  // 3D: підписи й зони дотику щокадру стоять під своїми моделями.
+  var drawn = '', sizes = '', drop = 18;
+  function solid(fast, first) {
+    var a = el('app'), tall = a.clientWidth / a.clientHeight < 0.95, wh = Stage.board.size(tall), u = 100, key = tall ? 'tall' : 'wide', hud = el('bar').offsetHeight + (tall ? 8 : 26);
+    var m = { hud: hud, now: State.data.chapter, fast: fast, first: first, w: wh[0] * u, h: wh[1] * u };
+    if (key !== drawn) { drawn = key; ground(m.w, m.h, Stage.board.spots(tall), u); m.ink = ink; }
+    sizes = '';
+    Stage.setMap(m);
+  }
+  Stage.onMap = function (list) {
+    var kids = el('map-points').children, top = el('screens').offsetTop, resize = !sizes; sizes = 'ok';
+    list.forEach(function (p, i) {
+      var b = kids[i]; if (!b) return;
+      if (resize) { b.style.width = Math.max(64, p.half * 2) + 'px'; b.style.height = Math.max(60, p.y - p.top + 18) + 'px'; b.dataset.dx = Math.max(64, p.half * 2) / 2; b.dataset.dy = Math.max(60, p.y - p.top + 18); drop = top < 70 ? 4 : 18; }
+      b.style.transform = 'translate(' + (p.x - b.dataset.dx).toFixed(1) + 'px,' + (p.y + drop - b.dataset.dy - top).toFixed(1) + 'px)';
+    });
+  };
+
   var memo = '';
-  function layout(fresh) {
+  function layout(fresh, fast) {
+    if (Stage.ok) return solid(fast, fresh);
     var box = el('map'), w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     var o = h > w ? 1 : 0, S = o ? Math.min(w * 0.155, h * 0.125) : Math.min(w * 0.1, h * 0.172);
@@ -259,9 +327,7 @@ var GameMap = (function () {
     if (key !== memo || fresh) {
       memo = key;
       draw(w, h, all.slice(1), all[0], S);
-      var r = box.getBoundingClientRect(), a = el('app').getBoundingClientRect();
-      if (Stage.ok) Stage.setMap({ ink: ink, x: r.left - a.left, y: r.top - a.top, w: w, h: h, points: all.slice(1), gate: all[0], now: State.data.chapter });
-      else if (!ink.parentNode) { ink.id = 'map-ink'; box.insertBefore(ink, box.firstChild); }
+      if (!ink.parentNode) { ink.id = 'map-ink'; box.insertBefore(ink, box.firstChild); }
     }
     Array.prototype.forEach.call(el('map-points').children, function (b, i) {
       b.style.left = all[i + 1][0] + 'px'; b.style.top = all[i + 1][1] + 'px';
@@ -287,7 +353,7 @@ var GameMap = (function () {
   }
 
   return {
-    render: function () { points(); layout(true); },
-    layout: function () { layout(false); }
+    render: function (fast) { points(); layout(true, fast); },
+    layout: function () { layout(false, true); }
   };
 })();

@@ -48,21 +48,43 @@ input { user-select: text; -webkit-user-select: text; }
 /* Верхня панель */
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 html:not(.gl) #stage { display: none; }
-#bar { position: relative; z-index: 5; text-shadow: 0 2px 10px #000; display: flex; align-items: center; gap: 16px; padding: 8px 14px; min-height: 68px; flex: none; }
-.moon { width: 56px; height: 52px; display: grid; place-items: center; flex: none; }
+.defs { position: absolute; width: 0; height: 0; }
+#bar { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 8px; min-height: 84px; flex: none; pointer-events: none; }
+#bar button { pointer-events: auto; }
+.hud {
+  display: flex; align-items: center; gap: 10px; height: 66px; padding: 0 14px 0 6px; border: 3px solid transparent; border-radius: 34px;
+  background: linear-gradient(180deg, #2f2146, #150e26 55%, #22183a) padding-box, linear-gradient(135deg, #fff0bd, #d59b38 22%, #6d3f0c 45%, #ffdc86 62%, #8a5414 82%, #f0c260) border-box;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .6), inset 0 0 0 2px rgba(20, 8, 2, .8), inset 0 0 0 3px rgba(233, 185, 90, .45), inset 0 8px 14px rgba(255, 255, 255, .07);
+}
+.hud-right { padding: 0 6px 0 12px; }
+.at-entry .hud { background: none; border-color: transparent; box-shadow: none; }
+.moon { width: 54px; height: 54px; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
+.moon-disc { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 62% 66%, rgba(120, 115, 90, .5) 0 9%, transparent 11%), radial-gradient(circle at 34% 58%, rgba(120, 115, 90, .4) 0 7%, transparent 9%), radial-gradient(circle at 58% 30%, rgba(120, 115, 90, .32) 0 5%, transparent 7%), radial-gradient(circle at 34% 30%, #fffdf0, #ece3bd 55%, #a99c6c); box-shadow: 0 0 16px 3px rgba(255, 244, 200, .5), 0 0 0 2px #3a2208, 0 0 0 4px #d9a544; }
 .gl .at-entry .moon-disc { visibility: hidden; }
-.moon-disc { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fffbe6, #e6dcae 60%, #b9ab78); box-shadow: 0 0 22px 5px rgba(255, 244, 200, .35); }
-#shards, #clock, #coins { visibility: hidden; }
-.in-game #shards, .in-game #clock, .in-game #coins { visibility: visible; }
-#shards { display: flex; gap: 6px; flex: 1; }
-.shard { width: 18px; height: 28px; background: rgba(234, 217, 176, .2); clip-path: polygon(50% 0, 100% 35%, 72% 100%, 18% 86%, 0 30%); }
-.shard:nth-child(even) { clip-path: polygon(20% 0, 90% 14%, 100% 70%, 46% 100%, 0 55%); }
-.shard.on { background: linear-gradient(135deg, #fff0bd, var(--gold) 55%, #96681c); }
-#clock { font: 600 30px/1 var(--title); letter-spacing: 1px; font-variant-numeric: lining-nums tabular-nums; }
-#coins { display: flex; align-items: center; gap: 7px; font: 600 30px/1 var(--title); }
-#coins b { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
-.coin { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0bd, var(--gold) 50%, #8a5d14); box-shadow: inset 0 0 0 2px rgba(110, 70, 10, .5); }
-#mute { width: 52px; height: 52px; padding: 10px; flex: none; margin-left: auto; }
+#shards, .watch, #coins { visibility: hidden; }
+.in-game #shards, .in-game .watch, .in-game #coins { visibility: visible; }
+#shards { display: flex; gap: 3px; }
+.shard { display: block; width: 29px; height: 40px; }
+.shard svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.socket { fill: rgba(6, 3, 14, .75); stroke: url(#g-gold); stroke-width: 2.4; stroke-linejoin: round; }
+.gem { opacity: 0; transform: scale(.2); transform-origin: 18px 24px; transition: transform .7s cubic-bezier(.2, 1.6, .4, 1), opacity .3s; }
+.on .gem { opacity: 1; transform: none; }
+.on svg { filter: drop-shadow(0 0 5px rgba(255, 170, 50, .85)); }
+.watch { position: absolute; left: 50%; top: 4px; width: 112px; margin-left: -56px; display: grid; justify-items: center; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .6)); }
+#dial { width: 104px; height: 104px; }
+#dial text { font: 700 11px/1 var(--title); fill: #ffe3a0; text-anchor: middle; }
+.tick { transform-origin: 60px 60px; animation: stuck 1s infinite; }
+#clock {
+  margin-top: -15px; padding: 2px 14px 4px; border: 2px solid transparent; border-radius: 12px; font: 700 21px/1 var(--title); letter-spacing: 1px; color: #ffe9b4;
+  background: linear-gradient(#3a2657, #160e28) padding-box, linear-gradient(135deg, #fff0bd, #b5761f 40%, #ffdc86 65%, #7a470c) border-box;
+}
+#coins { display: flex; align-items: center; gap: 8px; font: 700 32px/1 var(--title); }
+#coins b, #clock { font-variant-numeric: lining-nums; }
+#coins b { min-width: 1.2em; text-align: center; background: linear-gradient(#fff6d8, #ffd57c 55%, #d8952f); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.coin { width: 52px; height: 52px; flex: none; }
+.coin .g { font: 700 30px/1 var(--title); text-anchor: middle; }
+.hop .coin { animation: hop .7s; }
+#mute { width: 52px; height: 52px; padding: 12px; flex: none; border: 2px solid transparent; border-radius: 50%; color: #ffe3a0; background: radial-gradient(circle at 40% 30%, #56407c, #1c1230 75%) padding-box, linear-gradient(135deg, #fff0bd, #b5761f 45%, #ffdc86 65%, #7a470c) border-box; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
 #mute svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 #screens { flex: 1; min-height: 0; position: relative; }
@@ -87,7 +109,7 @@ html:not(.gl) #stage { display: none; }
 .row-end { justify-content: flex-end; }
 
 /* Вхід */
-#cover { position: absolute; inset: -68px 0 0; }
+#cover { position: absolute; inset: -84px 0 0; }
 #title {
   position: absolute; left: 0; right: 0; bottom: 3.5%; text-align: center; padding: 0 16px .15em; pointer-events: none;
   font: 600 clamp(44px, 8.4vw, 104px)/1 var(--title); letter-spacing: .01em; color: #ffd98a;
@@ -122,22 +144,28 @@ html:not(.gl) #stage { display: none; }
 .shake { animation: shake .4s; }
 
 /* Карта */
-#map { position: absolute; inset: 0 12px 12px; }
+#map { position: absolute; inset: 0; }
 html:not(.gl) #map { background: var(--paper); overflow: hidden; }
 #map-ink { position: absolute; inset: 0; width: 100%; height: 100%; }
 #map-steps { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #map-points { position: absolute; inset: 0; }
 .step { fill: #2c1608; opacity: .3; }
 .step.walk { opacity: 0; animation: step 6s infinite both linear; }
-.point { position: absolute; padding: 0; transform: translate(-50%, -50%); color: #2c1608; }
-.tag { position: absolute; left: -90px; right: -90px; top: calc(93.5% - 14px); display: flex; justify-content: center; pointer-events: none; }
-.point .name {
-  white-space: nowrap; padding: 1px 6px 3px;
-  font: 700 22px/1.1 var(--title); text-shadow: 0 0 6px #ecd6a4, 0 0 6px #ecd6a4, 0 0 12px #ecd6a4;
+.point { position: absolute; padding: 0; color: #2c1608; }
+html:not(.gl) .point { transform: translate(-50%, -50%); }
+.gl .point { left: 0; top: 0; will-change: transform; }
+.tag { position: absolute; left: -90px; right: -90px; bottom: -18px; display: flex; justify-content: center; pointer-events: none; }
+.name {
+  display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 3px 15px 4px 4px; border: 2px solid transparent; border-radius: 20px; font: 700 20px/1 var(--title); color: #ffe9b8;
+  background: linear-gradient(#3b2415, #1b0e07) padding-box, linear-gradient(135deg, #f7dc98, #a56a1c 40%, #f0c566 65%, #6d3f0c) border-box; box-shadow: 0 5px 12px rgba(0, 0, 0, .55);
 }
-.point.closed .name { color: #6d5233; }
-.point.now .name { padding: 5px 18px 7px; margin-top: -4px; color: #fff3d6; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); background: radial-gradient(ellipse at 50% -30%, rgba(255, 236, 190, .5), transparent 70%), var(--accent); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%); }
-.point:active { transform: translate(-50%, -50%) scale(.96); }
+.num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font: 700 14px/1 var(--title); color: #40230a; background: radial-gradient(circle at 36% 30%, #fff3c6, #ecb84f 55%, #9a5f14); box-shadow: inset 0 0 0 1.5px rgba(110, 62, 10, .6); }
+.num svg { width: 16px; height: 16px; }
+.closed .name { color: #d9c7a3; background: linear-gradient(rgba(74, 58, 42, .94), rgba(44, 33, 24, .94)) padding-box, linear-gradient(135deg, #a8926a, #5f4c30 50%, #a08a60) border-box; }
+.closed .num { color: #33271a; background: radial-gradient(circle at 36% 30%, #d8c8a4, #9a865e 70%); }
+.now .name { font-size: 23px; padding: 5px 18px 6px 5px; color: #fff6dc; background: radial-gradient(ellipse at 50% -40%, rgba(255, 236, 190, .55), transparent 70%) padding-box, linear-gradient(var(--accent), var(--accent)) padding-box, linear-gradient(135deg, #fffbe2, #f0b440 40%, #fff0b4 60%, #b8761a) border-box; box-shadow: 0 0 22px 3px rgba(255, 180, 60, .6), 0 5px 12px rgba(0, 0, 0, .5); }
+.now .num { width: 32px; height: 32px; font-size: 16px; }
+.point:active .name { transform: scale(.95); }
 #map-steps, #map-points { transition: opacity 1.4s; }
 .drawing #map-steps, .drawing #map-points { opacity: 0; }
 
@@ -145,6 +173,7 @@ html:not(.gl) #map { background: var(--paper); overflow: hidden; }
 #flash.on { opacity: 1; transition: opacity .4s ease-in; }
 #flash.off { opacity: 0; transition: opacity 1.3s ease-out; }
 #veil { position: absolute; inset: 0; z-index: 40; background: #05060f; pointer-events: none; }
+#veil::after { content: ''; position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; margin: -45px; border-radius: 50%; background: radial-gradient(circle, #ffdf9a, rgba(255, 160, 50, .4) 30%, transparent 68%); animation: breathe 1s infinite alternate ease-in-out; }
 #veil.up { opacity: 0; transition: opacity 1.8s .1s; }
 
 /* Вікно */
@@ -158,7 +187,13 @@ html:not(.gl) #map { background: var(--paper); overflow: hidden; }
 .warn { color: #6e1a1a; font-weight: 600; }
 
 /* Мало висоти: відкрита клавіатура або телефон лежачи */
-.short #bar { min-height: 54px; padding-block: 1px; }
+.short #bar { min-height: 56px; padding-block: 3px; }
+.short .hud { height: 52px; border-width: 2px; }
+.short .moon, .short #mute { width: 48px; height: 48px; padding: 10px; } .short .moon { padding: 0; }
+.short .moon-disc { width: 36px; height: 36px; }
+.short .shard { width: 20px; height: 28px; }
+.short .watch { width: 74px; margin-left: -37px; top: 2px; } .short #dial { width: 66px; height: 66px; } .short #clock { font-size: 15px; padding: 1px 8px 2px; margin-top: -11px; }
+.short .coin { width: 38px; height: 38px; } .short #coins { font-size: 24px; }
 .short #cover { top: -54px; }
 .short #screen-entry { padding-block: 0; }
 .short .roll { height: 16px; }
@@ -168,15 +203,20 @@ html:not(.gl) #map { background: var(--paper); overflow: hidden; }
 .short #gate-q { font-size: 19px; line-height: 1.25; }
 .short #gate-msg { min-height: 1.4em; }
 .short #title { font-size: 44px; bottom: 4%; }
-.short .point .name { font-size: 15px; }
+.short .name, .short .now .name { font-size: 10.5px; gap: 4px; padding: 1px 8px 2px 2px; }
+.short .num, .short .now .num { width: 16px; height: 16px; font-size: 8.5px; }
+.short .num svg { width: 9px; height: 9px; }
+.short .tag { bottom: -10px; }
 
 @media (max-width: 600px) {
-  #bar { flex-wrap: wrap; gap: 4px 10px; padding-inline: 8px; }
-  #shards { order: 9; flex: 0 0 100%; justify-content: center; }
-  #bar:not(.in-game) #shards { display: none; }
-  #map { inset: 2px 6px 6px; }
-  .point .name { font-size: 14px; padding-inline: 2px; }
-  .point.now .name { padding: 3px 12px 4px; }
+  #bar { min-height: 68px; padding: 6px 6px 4px; }
+  .in-game#bar { margin-bottom: 34px; }
+  .hud { height: 56px; gap: 4px; border-width: 2px; padding: 0 6px 0 2px; } .hud-right { padding: 0 2px 0 6px; }
+  .moon, #mute { width: 48px; height: 48px; } .moon-disc { width: 36px; height: 36px; } #mute { padding: 11px; }
+  #shards { position: absolute; left: 0; right: 0; top: 70px; justify-content: center; } .shard { width: 22px; height: 30px; }
+  .watch { width: 84px; margin-left: -42px; top: 3px; } #dial { width: 66px; height: 66px; } #clock { display: none; }
+  .coin { width: 36px; height: 36px; } #coins { font-size: 24px; gap: 4px; }
+  .name, .now .name { font-size: 12.5px; gap: 4px; padding: 1px 7px 2px 2px; } .num, .now .num { width: 18px; height: 18px; font-size: 9.5px; } .num svg { width: 11px; height: 11px; }
   .gl #scroll { margin-left: auto; }
 }
 @media (orientation: portrait) {
@@ -187,6 +227,8 @@ html:not(.gl) #map { background: var(--paper); overflow: hidden; }
 
 @keyframes appear { from { opacity: 0; transform: scale(.96); } }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@keyframes stuck { 0%, 72%, 100% { transform: rotate(-7deg); } 80% { transform: rotate(-1deg); } 88% { transform: rotate(-8.5deg); } }
+@keyframes hop { 35% { transform: translateY(-9px) rotateY(180deg); } 100% { transform: rotateY(360deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(34px) scale(.94); } }
 @keyframes breathe { from { opacity: .55; } to { opacity: 1; } }
 @keyframes step { 0% { opacity: 0; } 3%, 62% { opacity: .92; } 80%, 100% { opacity: 0; } }

@@ -11,10 +11,11 @@ var Stage = (function () {
   } catch (e) { return api; }
 
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var ratio = Math.min(window.devicePixelRatio || 1, 1.6);
+  var ratio = Math.min(window.devicePixelRatio || 1, 2);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.autoClear = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 
   var seed = 7;
   function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
@@ -37,43 +38,60 @@ var Stage = (function () {
   var FOG = new T.Color(0x18234a);
   world.fog = new T.FogExp2(FOG, 0.0062);
 
-  /* Небо */
-  var sky = new T.Mesh(new T.SphereGeometry(400, 32, 20), new T.ShaderMaterial({
-    side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { uT: time, uMoon: { value: MOON } },
-    vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);}',
-    fragmentShader: 'varying vec3 vD;uniform float uT;uniform vec3 uMoon;\n' + NOISE + [
+  /* Небо: м'яке сяйво й хмари рахуємо в меншій текстурі, зорі й місяць малюємо в повній чіткості */
+  var softSky = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }), skyU = { uT: time, uMoon: { value: MOON }, uSoft: { value: softSky.texture }, uRes: { value: new T.Vector2(1, 1) } };
+  function skyMaterial(part) {
+    return new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU, defines: part === 'soft' ? { SOFT: 1 } : part === 'sharp' ? { SHARP: 1 } : {},
+      vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
+      fragmentShader: 'varying vec3 vD;uniform float uT;uniform vec3 uMoon;uniform sampler2D uSoft;uniform vec2 uRes;\n' + NOISE + [
       'void main(){',
       ' vec3 d=normalize(vD);float y=max(d.y,0.);vec2 p=d.xy/max(-d.z,.2);',
       ' vec3 c=mix(vec3(.235,.30,.47),vec3(.03,.042,.115),smoothstep(0.,.46,y));',
       ' c+=vec3(.34,.20,.26)*exp(-y*13.);',
-      // зорі
-      ' for(int k=0;k<2;k++){float s=k==0?34.:70.;vec2 g=p*s,i=floor(g),f=fract(g)-.5;float r=hash(i+float(k)*17.);',
-      '  if(r>.83){vec2 o=vec2(hash(i+3.),hash(i+9.))-.5;float tw=.55+.45*sin(uT*(1.+r*3.)+r*90.);',
-      '   float big=hash(i+21.);c+=mix(vec3(.75,.85,1.),vec3(1.,.88,.7),hash(i+5.))*exp(-length(f-o*.7)*(k==0?34.-16.*big*big:20.))*tw*(k==0?1.7:.9)*smoothstep(.02,.2,y);}}',
+      ' vec2 mq=p-uMoon.xy/-uMoon.z;float m=length(mq);float cl=0.;',
+      '#ifdef SHARP',
+      ' vec4 so=texture2D(uSoft,gl_FragCoord.xy/uRes);c=so.rgb;cl=so.a;',
+      '#else',
       // полярне сяйво
       ' for(int k=0;k<2;k++){float q=float(k);float n=fbm3(vec2(p.x*1.4+uT*.025+q*7.,uT*.04+q));',
       '  float b=.23+q*.13+.14*sin(p.x*2.1+n*4.+q*2.)+(n-.5)*.2;float r=p.y-b;',
       '  float ray=.35+.65*noise(vec2(p.x*26.+n*14.,uT*.3+q*4.));',
       '  float a=smoothstep(-.015,.05,r)*exp(-max(r,0.)*(5.+3.*q))*ray*smoothstep(1.5,.2,abs(p.x+.1));',
       '  c+=mix(vec3(.12,.80,.62),vec3(.46,.26,.80),clamp(r*3.6+q*.25,0.,1.))*a*(.52-.18*q);}',
-      // місяць
-      ' vec2 mq=p-uMoon.xy/-uMoon.z;float m=length(mq);vec2 mp=mq/.062;float disc=smoothstep(1.,.96,length(mp));',
-      ' float cr=fbm(mp*1.7+4.);vec3 mc=mix(vec3(.72,.70,.66),vec3(1.,.97,.88),smoothstep(.3,.62,cr))*(1.-.28*dot(mp,mp));',
-      ' c=mix(c,mc*1.35,disc);',
-      ' c+=vec3(.62,.66,.85)*(exp(-m*15.)*.55+exp(-m*4.5)*.2)*(1.-disc);',
+      ' c+=vec3(.62,.66,.85)*(exp(-m*15.)*.55+exp(-m*4.5)*.2);',
       // хмари
-      ' float cl=smoothstep(.48,.86,fbm(p*vec2(1.5,4.6)+vec2(uT*.012,0.)));',
+      ' cl=smoothstep(.48,.86,fbm(p*vec2(1.5,4.6)+vec2(uT*.012,0.)));',
       ' vec3 cc=mix(vec3(.10,.13,.26),vec3(.66,.68,.82),exp(-m*5.));',
       ' c=mix(c,cc,cl*.62*smoothstep(.0,.12,y));',
-      ' gl_FragColor=vec4(pow(max(c,0.),vec3(2.1))*1.25,1.);' + OUT + '}'
+      '#endif',
+      '#ifndef SOFT',
+      ' float open=1.-cl*.8;',
+      // зорі
+      ' for(int k=0;k<2;k++){float s=k==0?34.:70.;vec2 g=p*s,i=floor(g),f=fract(g)-.5;float r=hash(i+float(k)*17.);',
+      '  if(r>.83){vec2 o=vec2(hash(i+3.),hash(i+9.))-.5;float tw=.55+.45*sin(uT*(1.+r*3.)+r*90.);',
+      '   float big=hash(i+21.);c+=mix(vec3(.75,.85,1.),vec3(1.,.88,.7),hash(i+5.))*exp(-length(f-o*.7)*(k==0?34.-16.*big*big:20.))*tw*(k==0?1.7:.9)*smoothstep(.02,.2,y)*open;}}',
+      // місяць
+      ' vec2 mp=mq/.062;float disc=smoothstep(1.,.96,length(mp));',
+      ' float cr=fbm(mp*1.7+4.);vec3 mc=mix(vec3(.72,.70,.66),vec3(1.,.97,.88),smoothstep(.3,.62,cr))*(1.-.28*dot(mp,mp));',
+      ' c=mix(c,mc*1.35,disc*(1.-cl*.55));',
+      ' gl_FragColor=vec4(pow(max(c,0.),vec3(2.1))*1.25,1.);' + OUT,
+      '#else',
+      ' gl_FragColor=vec4(c,cl);',
+      '#endif',
+      '}'
     ].join('\n')
-  }));
-  sky.frustumCulled = false; sky.renderOrder = -10;
-  world.add(sky);
+    });
+  }
+  var skyFull = skyMaterial('full'), skySharp = skyMaterial('sharp');
+  var sky = new T.Mesh(new T.SphereGeometry(400, 32, 20), skySharp);
+  sky.frustumCulled = false; sky.renderOrder = 0; world.add(sky);
+  var softScene = new T.Scene(), softDome = new T.Mesh(sky.geometry, skyMaterial('soft')); softDome.frustumCulled = false; softScene.add(softDome);
 
   world.add(new T.HemisphereLight(0x7f97e0, 0x1c1a30, 1.25));
-  var moonLight = new T.DirectionalLight(0xb9ccff, 2.6); moonLight.position.set(-50, 45, 6); world.add(moonLight);
+  var moonLight = new T.DirectionalLight(0xb9ccff, 2.6); moonLight.position.set(-50, 45, -8); moonLight.target.position.set(0, 6, -56); world.add(moonLight, moonLight.target);
+  moonLight.castShadow = true; moonLight.shadow.mapSize.set(2048, 2048); moonLight.shadow.bias = -0.0008; moonLight.shadow.normalBias = 0.12;
+  (function (c) { c.left = -48; c.right = 48; c.top = 40; c.bottom = -40; c.near = 1; c.far = 170; })(moonLight.shadow.camera);
   var rim = new T.DirectionalLight(0x6fc8d8, 0.8); rim.position.set(40, 40, -60); world.add(rim);
   var hearth = new T.PointLight(0xffa04a, 900, 60, 1.8); hearth.position.set(2, 15, -52); world.add(hearth);
 
@@ -88,7 +106,7 @@ var Stage = (function () {
       o.position.set(p[0], p[1], p[2]); o.scale.set(p[3], p[4], p[5]); o.rotation.set(0, p[7], p[8]);
       o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); mesh.setColorAt(i, c.set(p[6]));
     });
-    mesh.frustumCulled = false;
+    mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = kit !== 'win';
     world.add(mesh);
     return mesh;
   }
@@ -156,23 +174,32 @@ var Stage = (function () {
   for (var i = 0; i < 420; i++) {
     var side = i % 2 ? 1 : -1, tz = between(-100, -26), tx = side * (24 + Math.abs(tz + 45) * 0.12 + Math.pow(rnd(), 1.6) * 62);
     var th = between(2.6, 6.4), ty = 0.3 + (Math.abs(tx) - 24) * 0.075;
-    part('tree', tx, ty + th * 0.36, tz, th * 0.24, th * 0.72, th * 0.24, pick(['#1c2c3c', '#22344a', '#18263a']));
-    part('tree', tx, ty + th * 0.7, tz, th * 0.17, th * 0.6, th * 0.17, pick(['#7f93b8', '#5d7197', '#3b4e6d']));
+    for (var tl = 0; tl < 4; tl++) part('tree', tx, ty + th * (0.2 + tl * 0.2), tz, th * (0.25 - tl * 0.05), th * 0.34, th * (0.25 - tl * 0.05), ['#1c3340', '#22394a', '#182b3a'][i % 3], rnd() * 3);
   }
 
   // Фактура за місцем у світі: кладка, черепиця, скеля. Сніг лягає плямами.
-  function rich(mat, kind) {
+  // Дрібний візерунок плавно зникає вдалині, щоб не рябіло. live: 0 – паперовий макет, 1 – справжній колір.
+  function rich(mat, kind, live) {
     var code = {
-      stone: 'vec2 bq=vec2((abs(gn.x)>abs(gn.z)?vWp.z:vWp.x)*1.5,vWp.y*2.6);bq.x+=step(1.,mod(bq.y,2.))*.5;vec2 bf=fract(bq);float ed=smoothstep(.0,.09,bf.x)*smoothstep(.0,.15,bf.y);diffuseColor.rgb*=mix(.62,1.,ed)*(.72+.5*hash(floor(bq)))*(.70+.6*fbm3(vWp.xy*.35+vWp.z*.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.96),smoothstep(.75,.95,gn.y));',
-      roof: 'float ty=vWp.y*3.4,tn=fbm3(vec2(vWp.x*.8+vWp.z*.5,vWp.y*.55)+3.);diffuseColor.rgb*=.62+.55*smoothstep(0.,.5,fract(ty))*(.6+.6*hash(floor(vec2(vWp.x*3.+mod(floor(ty),2.)*.5,ty))));float sn=smoothstep(.50,.60,tn+.05*noise(vWp.xy*5.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.82,.98)*(.86+.2*noise(vWp.xy*2.)),sn*.92);',
-      rock: 'float rn=fbm(vWp.xz*.22+vWp.y*.16),rv=fbm3(vec2(vWp.x*.5+vWp.z*.3,vWp.y*1.9));vec3 rc=mix(vec3(.050,.060,.105),vec3(.17,.19,.28),rv);float sl=smoothstep(.40,.74,gn.y+(rn-.5)*.75);diffuseColor.rgb=mix(rc,vec3(.62,.71,.92)*(.85+.25*rn),sl);',
-      tree: 'diffuseColor.rgb*=.55+.8*noise(vec2(vWp.x*2.+vWp.z,vWp.y*3.));'
+      stone: 'vec2 bq=vec2((abs(gn.x)>abs(gn.z)?vWp.z:vWp.x)*1.5,vWp.y*2.6);float aa=clamp(1.35-fwidth(bq.y)*1.9,0.,1.);bq.x+=step(1.,mod(bq.y,2.))*.5;vec2 bf=fract(bq),bw=vec2(.05)+fwidth(vWp.xy).yy*2.;vec2 be=smoothstep(vec2(0.),bw,bf)*smoothstep(vec2(0.),bw,1.-bf);float ed=be.x*be.y;diffuseColor.rgb*=mix(.95,mix(.55,1.,ed)*(.74+.46*hash(floor(bq))),aa)*(.72+.55*fbm3(vWp.xy*.35+vWp.z*.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.96),smoothstep(.75,.95,gn.y)*.85);',
+      roof: 'float ty=vWp.y*3.4,aa=clamp(1.35-fwidth(ty)*1.9,0.,1.),tn=fbm3(vec2(vWp.x*.8+vWp.z*.5,vWp.y*.55)+3.);float an=atan(vNl.z,vNl.x)*7.;vec2 tf=vec2(an+mod(floor(ty),2.)*.5,ty);diffuseColor.rgb*=mix(.95,(.6+.5*smoothstep(0.,.45,fract(tf.y)))*(.75+.5*hash(floor(tf))),aa);float sn=smoothstep(.50,.62,tn+.07*(noise(vWp.xy*3.)-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.82,.98)*(.86+.2*noise(vWp.xy*2.)),sn*.92);',
+      rock: 'float up=normalize(vSn).y,fa=clamp(1.3-fwidth(vWp.y)*2.2,0.,1.),rn=fbm(vWp.xz*.22+vWp.y*.16),rv=mix(.5,fbm(vec2(vWp.x*.5+vWp.z*.3,vWp.y*1.1)+rn*1.5),.35+.65*fa);vec3 rc=mix(vec3(.050,.058,.095),vec3(.23,.24,.32),smoothstep(.25,.75,rv));float sl=smoothstep(.50,.66,up+(rn-.5)*.75+(rv-.5)*.3);diffuseColor.rgb=mix(rc,vec3(.64,.72,.92)*(.85+.25*rn),sl);',
+      tree: 'float nn=noise(vec2(vWp.x*3.+vWp.z*2.,vWp.y*4.));diffuseColor.rgb*=.5+.9*nn;float sn=smoothstep(.58,.68,fbm3(vWp.xz*1.5+vWp.y*1.1)+.2*gn.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.79,.95),sn*.8);',
+      wood: 'float pl=vWp.y/3.1,id=floor(pl);vec2 gq=vec2(vWp.x*.22+hash(vec2(id,3.))*30.,vWp.y*2.6);float gr=fbm(gq+vec2(0.,fbm3(gq*vec2(1.4,.5))*2.2)),fi=noise(vec2(vWp.x*1.3,vWp.y*46.));diffuseColor.rgb*=(.42+1.05*gr)*(.80+.34*fi)*(.72+.5*hash(vec2(id,8.)));float e=min(fract(pl),1.-fract(pl));diffuseColor.rgb*=.22+.78*smoothstep(0.,.022,e);hgt=gr*.10+smoothstep(0.,.03,e)*.06;',
+      turf: 'float st=step(.5,fract(vWp.x*4.));diffuseColor.rgb=mix(vec3(.10,.23,.09),vec3(.14,.31,.12),st)*(.8+.4*noise(vWp.xz*30.));float q=length(vWp.xz);float ln=smoothstep(.035,.02,abs(q-.86))+smoothstep(.03,.015,abs(q-.24));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),clamp(ln,0.,1.)*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),smoothstep(.55,.68,fbm3(vWp.xz*4.+2.))*.6);',
+      iron: 'diffuseColor.rgb=vec3(.10,.10,.115)*(.7+.6*noise(vWp.xy*4.));', brew: 'float bb=fbm3(vWp.xy*2.+uT*.5);diffuseColor.rgb=mix(vec3(.02,.30,.12),vec3(.35,1.,.5),bb)*1.4;', metal: '', plain: 'diffuseColor.rgb*=.84+.3*noise(vWp.xy*3.);', win: ''
     }[kind];
+    live = live || { value: 1 };
+    var paper = kind === 'win' ? 'diffuseColor.rgb=mix(vec3(.17,.085,.035),diffuseColor.rgb*1.25,uLive);'
+      : kind === 'wood' ? '' : 'float lu=dot(diffuseColor.rgb,vec3(.35,.45,.2));diffuseColor.rgb=mix(mix(vec3(.30,.19,.09),vec3(.86,.70,.46),clamp(.30+lu*1.25,0.,1.)),diffuseColor.rgb,uLive);';
     mat.onBeforeCompile = function (q) {
-      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWp=(modelMatrix*wq).xyz;');
-      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\n' + NOISE)
-        .replace('#include <color_fragment>', '#include <color_fragment>\n{vec3 gn=normalize(cross(dFdx(vWp),dFdy(vWp)));' + code + '}');
+      q.uniforms.uLive = live; q.uniforms.uT = time;
+      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp,vNl,vSn;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWp=wq.xyz;vNl=position;vSn=normal;');
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp,vNl,vSn;uniform float uLive,uT;float hgt;\n' + NOISE +
+          'vec3 relief(vec3 p,vec3 n,float k){vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);return normalize(abs(det)*n-k*sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2));}')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nhgt=0.;{vec3 gn=normalize(cross(dFdx(vWp),dFdy(vWp)));' + code + paper + '}');
+      if (kind === 'wood') q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=relief(-vViewPosition,normal,' + '1.' + ');');
     };
     mat.customProgramCacheKey = function () { return kind; };
     return mat;
@@ -183,7 +210,7 @@ var Stage = (function () {
   var prismG = new T.ExtrudeGeometry(prismShape, { depth: 1, bevelEnabled: false }); prismG.translate(0, 0, -0.5); prismG.rotateY(Math.PI / 2);
   // Після повороту довжина даху йде вздовж x
   build('cyl', cylG, stone); build('cone', coneG, tiles); build('box', boxG, stone); build('prism', prismG, tiles);
-  build('tree', new T.ConeGeometry(1, 1, 9), rich(new T.MeshStandardMaterial({ roughness: 1, flatShading: true }), 'tree'));
+  build('tree', new T.ConeGeometry(1, 1, 12), rich(new T.MeshStandardMaterial({ roughness: 1 }), 'tree'));
   build('win', boxG, new T.MeshBasicMaterial({ toneMapped: false, fog: false }));
 
   /* Скеля, береги й гори: сніг лягає на пологі грані */
@@ -194,18 +221,18 @@ var Stage = (function () {
     return m(m(m(h3(i, j, k), h3(i + 1, j, k), a), m(h3(i, j + 1, k), h3(i + 1, j + 1, k), a), b), m(m(h3(i, j, k + 1), h3(i + 1, j, k + 1), a), m(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), a), b), c);
   }
   function ridge(x, y, z) { var a = 0, f = 1, g = 0.5; for (var o = 0; o < 4; o++) { a += g * (1 - Math.abs(2 * n3(x * f, y * f, z * f) - 1)); f *= 2.1; g *= 0.5; } return a; }
-  var rockMat = rich(new T.MeshStandardMaterial({ roughness: 1, flatShading: true }), 'rock');
+  var rockMat = rich(new T.MeshStandardMaterial({ roughness: 1 }), 'rock');
   function rocky(geo, move) {
     var p = geo.attributes.position, v = new T.Vector3();
     for (var k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k); move(v); p.setXYZ(k, v.x, v.y, v.z); }
     geo.computeVertexNormals();
-    var m = new T.Mesh(geo, rockMat); world.add(m); return m;
+    var m = new T.Mesh(geo, rockMat); m.receiveShadow = true; world.add(m); return m;
   }
   var crag = rocky(new T.CylinderGeometry(23, 34, 13, 130, 22), function (v) {
     var q = ridge(v.x * 0.09 + 5, v.y * 0.16 + 2, v.z * 0.09), out = v.y > 6.4 ? 0 : (q - 0.45) * 8, l = Math.hypot(v.x, v.z) || 1;
     v.x += v.x / l * out; v.z += v.z / l * out; v.y += v.y > 6.4 ? 0 : (n3(v.x * 0.4, 3, v.z * 0.4) - 0.5) * 1.6;
   });
-  crag.position.set(-1, 2.6, CZ); crag.scale.z = 0.62;
+  crag.castShadow = true; crag.position.set(-1, 2.6, CZ); crag.scale.z = 0.62;
   [-1, 1].forEach(function (s) {
     var g = new T.PlaneGeometry(110, 100, 70, 50); g.rotateX(-Math.PI / 2);
     rocky(g, function (v) { v.y = (v.x * s + 55) * 0.075 - 0.9 + n3(v.x * 0.14 + 9 * s, 1, v.z * 0.14) * 1.5; }).position.set(s * 77, 0, -62);
@@ -302,9 +329,9 @@ var Stage = (function () {
   var wax = new T.InstancedMesh(waxG, new T.MeshBasicMaterial({ vertexColors: true }), CN); wax.frustumCulled = false; world.add(wax);
   var flameG = new T.BufferGeometry();
   flameG.setAttribute('position', new T.BufferAttribute(fp, 3)); flameG.setAttribute('aR', new T.BufferAttribute(fr, 1));
-  var flames = new T.Points(flameG, new T.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: snowU,
-    vertexShader: 'attribute float aR;uniform float uPx;varying float vR,vF;void main(){vec4 m=viewMatrix*vec4(position,1.);vR=aR;vF=smoothstep(60.,20.,-m.z)*smoothstep(.8,2.5,-m.z);gl_PointSize=min(uPx*1700./-m.z,uPx*420.);gl_Position=projectionMatrix*m;}',
+  function flameMaterial(big) { return new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uT: time, uPx: snowU.uPx, uBig: { value: big } },
+    vertexShader: 'attribute float aR;uniform float uPx,uBig;varying float vR,vF;void main(){vec4 m=viewMatrix*vec4(position,1.);vR=aR;vF=smoothstep(60.,20.,-m.z)*smoothstep(.8,2.5,-m.z);gl_PointSize=min(uBig*uPx*1700./-m.z,uPx*420.);gl_Position=projectionMatrix*m;}',
     fragmentShader: [
       'varying float vR,vF;uniform float uT;void main(){vec2 p=(gl_PointCoord-.5)*vec2(1.,-1.)*2.;',
       ' float fl=.86+.14*sin(uT*(7.+vR*5.)+vR*50.)*sin(uT*3.1+vR*20.);',
@@ -315,7 +342,8 @@ var Stage = (function () {
       ' vec3 c=vec3(1.,.55,.18)*g+mix(vec3(1.,.55,.12),vec3(1.,.95,.72),smoothstep(.9,-.4,q.y))*body*1.2;',
       ' gl_FragColor=vec4(c*vF,1.);}'
     ].join('\n')
-  }));
+  }); }
+  var flames = new T.Points(flameG, flameMaterial(1));
   flames.frustumCulled = false; world.add(flames);
 
   /* Іскри */
@@ -418,7 +446,7 @@ var Stage = (function () {
   ringA.rotation.y = 0.5;
 
   /* ================= Карта ================= */
-  var flat = new T.Scene(), ortho = new T.OrthographicCamera(0, 1, 0, 1, -10, 10), inkTex = null;
+  var ortho = new T.OrthographicCamera(0, 1, 0, 1, -10, 10), inkTex = null;
   var PAPER = [
     'vec4 paper(vec2 uv,vec2 px){vec2 q=px/420.;',
     ' float a=fbm(q*2.+3.),b=fbm(q*7.+11.),f=noise(px*vec2(.9,.05))*.5+noise(px*vec2(.05,.8))*.5,g=noise(px*.75);',
@@ -432,8 +460,7 @@ var Stage = (function () {
     ' c=mix(vec3(.17,.085,.035),c,smoothstep(0.,uEdge,d)*.55+smoothstep(0.,uEdge*3.4,d)*.45);',
     ' return vec4(c,smoothstep(-.6,.9,d));}'
   ].join('\n');
-  var FLATV = 'varying vec2 vUv;void main(){vUv=vec2(uv.x,1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-  var paperTarget = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });
+  var paperTarget = new T.WebGLRenderTarget(4, 4, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 8 });
   var bakeScene = new T.Scene(), bakeMat = new T.ShaderMaterial({
     uniforms: { uS: { value: new T.Vector2(1, 1) }, uFold: { value: 4 }, uEdge: { value: 13 } }, toneMapped: false,
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy*2.,0.,1.);}',
@@ -446,72 +473,14 @@ var Stage = (function () {
     renderer.setRenderTarget(target); renderer.render(bakeScene, ortho); renderer.setRenderTarget(null);
   }
 
-  var mapU = {
-    uT: time, uS: { value: new T.Vector2(1, 1) }, uPaper: { value: paperTarget.texture }, uInk: { value: null },
-    uOpen: { value: 0 }, uInkIn: { value: 0 }, uFrom: { value: new T.Vector2() }, uLamp: { value: new T.Vector2() },
-    uP: { value: [] }, uNow: { value: new T.Vector2() }
-  };
-  for (i = 0; i < 7; i++) mapU.uP.value.push(new T.Vector3());
-  var sheet = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({
-    transparent: true, depthTest: false, side: T.DoubleSide, uniforms: mapU, vertexShader: FLATV,
-    fragmentShader: 'varying vec2 vUv;uniform float uT,uOpen,uInkIn;uniform vec2 uS,uFrom,uLamp,uNow;uniform vec3 uP[7];uniform sampler2D uPaper,uInk;\n' + NOISE + [
-      'void main(){',
-      ' vec2 px=vUv*uS;float D=length(uS);vec4 pa=texture2D(uPaper,vUv);vec3 c=pa.rgb;float al=pa.a;',
-      ' float n=fbm3(px*.012);',
-      // пергамент проступає з жаринами по краю
-      ' float o=uOpen*1.35-distance(px,uS*.5)/D*1.7-(n-.5)*.35;',
-      // світло
-      ' float fl=.965+.035*sin(uT*5.3)*sin(uT*2.1+1.);',
-      ' float vg=smoothstep(.95,.15,length((vUv-.5)*vec2(1.05,1.1)));',
-      ' float lamp=exp(-distance(px,uLamp)/(D*.2));',
-      ' vec3 li=vec3(1.,.93,.80)*(.50+.52*vg)*fl+vec3(1.,.72,.36)*lamp*.34;',
-      // чорнило
-      ' float lev=.34;for(int i=0;i<7;i++){lev=max(lev,uP[i].z*smoothstep(D*.17,D*.085,distance(px,uP[i].xy)));}',
-      ' float ink=texture2D(uInk,vUv).a;',
-      ' float w=uInkIn*1.5-distance(px,uFrom)/D*1.12-(n-.5)*.34;float on=smoothstep(0.,.05,w);',
-      ' float bleed=.88+.24*noise(px*.35);',
-      ' c=mix(c,vec3(.135,.07,.035),clamp(ink*on*lev*bleed,0.,1.));',
-      // туман там, де ще не була
-      ' float hid=0.;for(int i=0;i<7;i++){hid=max(hid,(1.-step(.9,uP[i].z))*smoothstep(D*.13,D*.03,distance(px,uP[i].xy)));}',
-      ' float mist=smoothstep(.38,.72,fbm3(px*.011+vec2(uT*.05,-uT*.03)));',
-      ' c=mix(c,vec3(.93,.86,.70),hid*mist*.36*on);',
-      ' c*=li;',
-      ' float lead=smoothstep(-.03,.0,w)*smoothstep(.09,.0,w)*step(.001,uInkIn)*step(uInkIn,.999);',
-      ' c+=vec3(1.,.66,.22)*lead*(.35+1.5*ink);',
-      // сяйво поточної точки
-      ' float dn=distance(px,uNow)/D;float a=atan(px.y-uNow.y,px.x-uNow.x);',
-      ' float pul=.75+.25*sin(uT*2.2);float ray=.72+.28*sin(a*9.+uT*.6)*sin(a*5.-uT*.4);',
-      ' c+=vec3(1.,.62,.18)*(exp(-dn*22.)*.42*ray)*pul*on;',
-      ' float em=smoothstep(.0,.015,o)*smoothstep(.10,.0,o);c=mix(c,vec3(.10,.03,.0),smoothstep(.16,.03,o)*step(uOpen,.999));',
-      ' c+=(vec3(1.6,.55,.10)*em+vec3(1.,.9,.5)*em*em)*step(uOpen,.999);',
-      ' al*=smoothstep(.0,.012,o+step(.999,uOpen));',
-      ' gl_FragColor=vec4(c,al);}'
-    ].join('\n')
-  }));
-  sheet.frustumCulled = false; flat.add(sheet);
-  var shade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthTest: false, side: T.DoubleSide, uniforms: { uA: { value: 0 } }, vertexShader: FLATV, fragmentShader: 'uniform float uA;void main(){gl_FragColor=vec4(.02,.02,.05,uA);}' }));
-  shade.renderOrder = -1; shade.frustumCulled = false; flat.add(shade);
-
-  // Золотий пил над картою
-  var DN = 90, dp = new Float32Array(DN * 3), dr = new Float32Array(DN);
-  for (i = 0; i < DN; i++) { dp[i * 3] = rnd(); dp[i * 3 + 1] = rnd(); dr[i] = rnd(); }
-  var dustG = new T.BufferGeometry(); dustG.setAttribute('position', new T.BufferAttribute(dp, 3)); dustG.setAttribute('aR', new T.BufferAttribute(dr, 1));
-  var dustU = { uT: time, uPx: snowU.uPx, uS: mapU.uS, uNow: mapU.uNow, uA: { value: 0 }, uO: { value: new T.Vector2() } };
-  var dust = new T.Points(dustG, new T.ShaderMaterial({
-    transparent: true, depthTest: false, blending: T.AdditiveBlending, uniforms: dustU,
-    vertexShader: [
-      'attribute float aR;uniform float uT,uPx,uA;uniform vec2 uS,uNow,uO;varying float vA;void main(){float l=fract(aR*7.+uT*(.09+aR*.12));vec2 p;',
-      ' if(aR<.42){float a=position.x*6.283+uT*.25;p=uNow+vec2(cos(a),sin(a)*.8)*(12.+position.y*length(uS)*.052)-vec2(0.,l*length(uS)*.055);vA=sin(l*3.1416);}',
-      ' else{p=fract(position.xy+vec2(uT*.008*(aR-.6),-uT*.013*aR))*uS;p.x+=sin(uT*.6+aR*30.)*14.;vA=.42*(.5+.5*sin(uT*1.7+aR*60.));}',
-      ' vA*=uA;gl_PointSize=uPx*(3.5+9.*fract(aR*13.));gl_Position=projectionMatrix*vec4(p+uO,0.,1.);}'
-    ].join('\n'),
-    fragmentShader: 'varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4((vec3(1.,.66,.2)*exp(-r*3.6)+vec3(1.,.95,.8)*exp(-r*12.))*vA*smoothstep(1.,.7,r),1.);}'
-  }));
-  dust.renderOrder = 5; dust.frustumCulled = false; flat.add(dust);
+  var board = new Diorama({
+    time: time, NOISE: NOISE, rich: rich, sprite: sprite, env: api.env, gold: gold, oldGold: oldGold, shardMat: shardMat, shardGeo: shards[0].geometry, prism: prismG,
+    px: snowU.uPx, flameMaterial: flameMaterial, ridge: ridge, rnd: rnd, between: between, ease: ease, clamp: clamp
+  });
 
   /* ================= Рух ================= */
-  var mode = 'home', since = 0, W = 1, H = 1, rect = null, after = null, shake = 0, spin = 0, quick = false, barH = 80;
-  var look = new T.Vector2(), lookTo = new T.Vector2(), lampTo = null, pos = new T.Vector3(), aim = new T.Vector3(), tPos = new T.Vector3(0, 3, 6), tScale = 0.8;
+  var mode = 'home', since = 0, W = 1, H = 1, ready = false, after = null, shake = 0, spin = 0, hud = 90;
+  var look = new T.Vector2(), lookTo = new T.Vector2(), pos = new T.Vector3(), aim = new T.Vector3(), tPos = new T.Vector3(0, 3, 6), tScale = 0.8;
   var tmp = new T.Vector3(), obj = new T.Object3D();
 
   function set(m, cb) { mode = m; since = 0; after = cb || null; }
@@ -523,7 +492,6 @@ var Stage = (function () {
     var e = fly * fly * fly;
     pos.set(look.x * 0.9 + Math.sin(t * 0.21) * 0.25, 3.7 - look.y * 0.45 + Math.sin(t * 0.33) * 0.12 + e * 13, 15 - e * 50);
     aim.set(look.x * 2.4, (tall ? 13.5 : 12.4) - look.y * 1.5 + e * 9, CZ);
-    if (mode === 'map') { pos.set(Math.sin(t * 0.1) * 2, 5, 10); aim.set(0, 12, CZ); }
     cam.position.copy(pos); cam.lookAt(aim);
     if (fly) { cam.rotateZ(Math.sin(fly * 5) * 0.05 * fly); cam.fov = cam.userData.fov * (1 + 0.32 * e); cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
@@ -533,14 +501,13 @@ var Stage = (function () {
     var burst = mode === 'burst' ? since : ask ? 9 : 0;
     var want = mode === 'burst' ? 15 * ease(since / 1.1) : ask ? 1.6 : 0.5;
     spin += ((want) - spin) * Math.min(1, dt * 3);
-    ringA.rotation.y += dt * spin; ringB.rotation.x += dt * spin * 0.82;
+    if (mode === 'home') ringA.rotation.y += (0.3 + Math.sin(t * 0.5) * 0.62 - ringA.rotation.y) * Math.min(1, dt * 2); else ringA.rotation.y += dt * spin; ringB.rotation.x += dt * spin * 0.82;
     if (!burst) { ringA.rotation.z = Math.sin(t * 0.5) * 0.14; }
     heart.rotation.x = Math.sin(t * 0.4) * 0.3;
     var tx = tall ? 0 : 5.1, ty = tall ? 6.55 : 4.3;
     tPos.set(tx * ask, 4 + (ty - 4) * ask + Math.sin(t * 0.9) * 0.09, 6 - ask * 1.2);
     if (shake > 0) { shake = Math.max(0, shake - dt); tPos.x += Math.sin(t * 60) * shake * 0.22; }
     tScale = 0.7 * (1 - ask * (tall ? 0.34 : 0.2));
-    turner.visible = aura.visible = mode !== 'map';
     turner.position.copy(tPos); turner.scale.setScalar(tScale);
     var flash = mode === 'burst' ? Math.sin(clamp(since / 1.7, 0, 1) * Math.PI) : 0;
     aura.position.copy(tPos); aura.position.z -= 0.6;
@@ -556,7 +523,7 @@ var Stage = (function () {
       var wide = 1 + 0.35 * ease(burst / 0.8);
       tmp.set(Math.cos(a) * d.r * wide * tScale, (d.y + Math.sin(t * 0.8 + j) * 0.18) * tScale, Math.sin(a) * d.r * 0.55 * tScale).add(tPos);
       if (go > 0) { tmp.lerp(d.to, g3); tmp.y += Math.sin(go * Math.PI) * (3 + j * 0.7); tmp.x += Math.sin(go * Math.PI) * (j - 3) * 2.2; }
-      s.position.copy(tmp); s.visible = go < 1 && mode !== 'map';
+      s.position.copy(tmp); s.visible = go < 1;
       s.rotation.set(t * d.s + j, t * 0.7 * d.s, j); s.scale.setScalar(tScale * (1 + g3 * 2.4));
       if (go > 0 && go < 1) for (var n = 0; n < 3; n++) spark(tmp.x, tmp.y, tmp.z, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.6, 0.9 + Math.random() * 0.6);
     });
@@ -577,49 +544,50 @@ var Stage = (function () {
   }
 
   var waterClip = [new T.Plane(new T.Vector3(0, 1, 0), 0.05)], noClip = [], reflect = true;
-  function drawWorld(onlyTop) {
-    if (!onlyTop && reflect) {
+  function drawWorld() {
+    renderer.setRenderTarget(softSky); renderer.render(softScene, cam); renderer.setRenderTarget(null);
+    if (reflect) {
+      sky.material = skyFull;
       mirror.copy(cam, false);
       mirror.position.set(cam.position.x, -cam.position.y, cam.position.z);
       mirror.up.set(0, 1, 0); mirror.lookAt(aim.x, -aim.y, aim.z); mirror.updateMatrixWorld();
       lake.visible = snow.visible = false; renderer.clippingPlanes = waterClip;
       renderer.setRenderTarget(reflection); renderer.clear(); renderer.render(world, mirror); renderer.setRenderTarget(null);
-      lake.visible = snow.visible = true; renderer.clippingPlanes = noClip;
+      lake.visible = snow.visible = true; renderer.clippingPlanes = noClip; sky.material = skySharp;
     }
     renderer.render(world, cam);
   }
 
-  function drawMap(t) {
-    if (!rect) return;
-    var a = quick ? 0.7 : 1.7, b = quick ? 1.5 : 3.6, wait = quick ? 0.35 : 1.2;
-    mapU.uOpen.value = calm ? 1 : clamp(since / a, 0, 1);
-    mapU.uInkIn.value = calm ? 1 : ease((since - wait) / b);
-    shade.material.uniforms.uA.value = 0.72 * mapU.uOpen.value;
-    dustU.uA.value = ease((since - wait - b * 0.6) / 1.2) * (calm ? 0 : 1);
-    var L = mapU.uLamp.value, now = mapU.uNow.value;
-    if (lampTo) L.lerp(lampTo, 0.09); else L.set(now.x + Math.sin(t * 0.5) * 40, now.y + Math.cos(t * 0.4) * 30);
-    renderer.render(flat, ortho);
-    if (after && since > wait + b) done();
+  /* Кадр. Чіткість не опускаємо нижче 1,5. Якщо зменшення не пришвидшує (наприклад, планшет сам тримає 30 кадрів), повертаємо як було. */
+  var last = 0, sum = 0, frames = 0, tier = 0, before = 0, fixed = false, full = ratio;
+  function quality(raw) {
+    if (fixed || document.hidden || since < 1 || mode === 'burst' || mode === 'fly') { sum = frames = 0; return; }
+    if (raw > 200) return;
+    sum += raw; frames++;
+    if (frames < 100) return;
+    var avg = sum / frames; sum = frames = 0;
+    if (before && avg > before * 0.88) { tier--; fixed = true; }
+    else if (avg > 25 && tier < 2) { before = avg; tier++; }
+    else { before = 0; return; }
+    ratio = [full, Math.max(1.5, full * 0.85), Math.max(1.5, full * 0.75)][tier]; ratio = Math.min(ratio, full); size();
   }
-
-  /* Кадр. Якщо планшет не встигає, зменшуємо чіткість сцени. */
-  var last = 0, slow = 0, frames = 0;
   function frame(ms) {
     requestAnimationFrame(frame);
-    var dt = Math.min(0.05, (ms - last) / 1000 || 0.016), raw = ms - last; last = ms;
-    if (raw < 200) { frames++; if (raw > 24) slow++; }
-    if (frames >= 90) {
-      if (slow > 45 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.82); size(); }
-      frames = slow = 0;
-    }
-    time.value += dt * (calm ? 0.15 : 1); since += dt;
-    var t = time.value;
-    moveWorld(dt * (calm ? 0.15 : 1), t);
-    var covered = mode === 'map' && mapU.uOpen.value >= 1;
+    var raw = ms - last, dt = Math.min(0.05, raw / 1000 || 0.016); last = ms;
+    quality(raw);
+    var k = calm ? 0.15 : 1; time.value += dt * k; since += dt;
     renderer.clear();
-    if (covered) { renderer.setScissorTest(true); renderer.setScissor(0, H - barH, W, barH); drawWorld(true); renderer.setScissorTest(false); }
-    else drawWorld(false);
-    if (mode === 'map') drawMap(t);
+    if (mode === 'map') {
+      look.lerp(lookTo, Math.min(1, dt * 2.5));
+      var st = board.update(since, dt, look, calm);
+      if (st.moving || !ready) renderer.shadowMap.needsUpdate = true;
+      renderer.render(board.scene, board.cam);
+      if (api.onMap) api.onMap(board.screen());
+      if (st.ready && !ready) { ready = true; done(); }
+      return;
+    }
+    moveWorld(dt * k, time.value);
+    drawWorld();
     if (mode === 'burst' && since > (calm ? 0.1 : 2.1)) { var cb = after; set('ask'); if (cb) cb(); }
     if (mode === 'fly' && since > (calm ? 0.1 : 2.7)) done();
   }
@@ -631,9 +599,9 @@ var Stage = (function () {
     if (wide < 1) v = clamp(2 * Math.atan(Math.tan(41 * Math.PI / 360) / wide) * 180 / Math.PI, 45, 66);
     cam.aspect = wide; cam.fov = cam.userData.fov = v; cam.updateProjectionMatrix();
     MOON.set(wide < 1 ? -0.2 : -0.36, wide < 1 ? 0.41 : 0.36, -1).normalize();
-    ortho.right = W; ortho.bottom = H; ortho.updateProjectionMatrix();
-    shade.scale.set(W, H, 1); shade.position.set(W / 2, H / 2, 0);
-    var rs = Math.min(1, 900 / Math.max(W, H));
+    softSky.setSize(Math.round(W * 0.6), Math.round(H * 0.6)); skyU.uRes.value.set(Math.floor(W * ratio), Math.floor(H * ratio));
+    if (inkTex) board.fit(W, H, hud);
+    var rs = Math.min(1.5, 1300 / Math.max(W, H));
     reflection.setSize(Math.round(W * rs), Math.round(H * rs));
     lake.material.uniforms.uRes.value.set(W * ratio, H * ratio);
     snowU.uPx.value = ratio * H / 900 * (45 / v);
@@ -655,29 +623,29 @@ var Stage = (function () {
     return c.toDataURL('image/png');
   };
 
+  // Малюнок чорнилом лягає на аркуш, над ним стоять моделі.
+  api.board = board;
   api.setMap = function (m) {
-    rect = m; mapU.uS.value.set(m.w, m.h); dustU.uO.value.set(m.x, m.y);
-    barH = m.y + 4;
-    sheet.scale.set(m.w, -m.h, 1); sheet.position.set(m.x + m.w / 2, m.y + m.h / 2, 0);
-    if (inkTex) inkTex.dispose();
-    inkTex = new T.CanvasTexture(m.ink); inkTex.flipY = false; inkTex.generateMipmaps = false; inkTex.minFilter = T.LinearFilter;
-    mapU.uInk.value = inkTex;
-    m.points.forEach(function (p, j) { mapU.uP.value[j].set(p[0], p[1], j < m.now ? 1 : 0.45); });
-    mapU.uNow.value.set(m.points[m.now - 1][0], m.points[m.now - 1][1]); mapU.uFrom.value.set(m.gate[0], m.gate[1]);
-    bake(paperTarget, m.w, m.h, Math.min(ratio, 1800 / Math.max(m.w, m.h)), m.w > m.h ? 4 : 3, 13);
+    hud = m.hud;
+    if (m.ink) {
+      if (inkTex) inkTex.dispose();
+      inkTex = new T.CanvasTexture(m.ink); inkTex.flipY = false; inkTex.anisotropy = 8;
+      bake(paperTarget, m.w, m.h, Math.min(1.6, 2400 / Math.max(m.w, m.h)), m.w > m.h ? 4 : 3, 13);
+      board.textures(paperTarget.texture, inkTex);
+    }
+    board.fit(W, H, hud); board.chapter(m.now, m.fast, m.first); renderer.shadowMap.needsUpdate = true;
   };
-  api.home = function () { set('home'); spin = 0; };
+  api.home = function () { set('home'); spin = 0; ringA.rotation.y = 0.3; renderer.shadowMap.needsUpdate = true; };
   api.burst = function (cb) { set('burst', cb); };
   api.wrong = function () { shake = 0.6; };
   api.fly = function (cb) { set('fly', cb); };
-  api.openMap = function (fast, cb) { quick = fast; lampTo = null; size(); set('map', cb); };
+  api.openMap = function (cb) { ready = false; set('map', cb); };
   api.layout = size;
 
   window.addEventListener('pointermove', point, { passive: true });
   window.addEventListener('pointerdown', point, { passive: true });
   function point(e) {
     lookTo.set(e.clientX / W * 2 - 1, e.clientY / H * 2 - 1);
-    if (rect && mode === 'map') lampTo = (lampTo || new T.Vector2()).set(e.clientX - rect.x, e.clientY - rect.y);
   }
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });
   canvas.addEventListener('webglcontextrestored', function () { size(); window.dispatchEvent(new Event('resize')); });
@@ -685,6 +653,9 @@ var Stage = (function () {
   api.ok = true;
   document.documentElement.classList.add('gl');
   size();
+  // Готуємо карту наперед, за завісою, щоб потім не смикалося
+  renderer.compile(board.scene, board.cam);
+  renderer.shadowMap.needsUpdate = true;
   requestAnimationFrame(frame);
   return api;
 })();

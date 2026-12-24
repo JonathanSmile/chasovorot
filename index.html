@@ -8,18 +8,31 @@
   <meta name="format-detection" content="telephone=no">
   <title>Розбитий часоворот</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <div id="app">
     <canvas id="stage" aria-hidden="true"></canvas>
 
+    <svg class="defs" aria-hidden="true"><defs>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c0"/><stop offset=".3" stop-color="#e5b04a"/><stop offset=".52" stop-color="#8a5512"/><stop offset=".74" stop-color="#ffd980"/><stop offset="1" stop-color="#7a470c"/></linearGradient>
+      <linearGradient id="g-gold2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a2c"/><stop offset=".5" stop-color="#7d4a10"/><stop offset="1" stop-color="#e8b858"/></linearGradient>
+      <radialGradient id="g-coin" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff6cf"/><stop offset=".35" stop-color="#ffd15c"/><stop offset=".75" stop-color="#d18a1c"/><stop offset="1" stop-color="#8a500a"/></radialGradient>
+      <radialGradient id="g-night" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2b3f7d"/><stop offset=".6" stop-color="#131c44"/><stop offset="1" stop-color="#070a1c"/></radialGradient>
+    </defs></svg>
     <header id="bar">
-      <button class="moon" type="button" aria-label="Місяць"><span class="moon-disc"></span></button>
-      <div id="shards" role="img"></div>
-      <div id="clock" aria-label="Годинник">23:59</div>
-      <div id="coins" aria-label="Ґалеони"><span class="coin"></span><b id="coins-n">0</b></div>
-      <button id="mute" type="button"></button>
+      <div class="hud hud-left">
+        <button class="moon" type="button" aria-label="Місяць"><span class="moon-disc"></span></button>
+        <div id="shards" role="img"></div>
+      </div>
+      <div class="watch"><div id="dial"></div><div id="clock" aria-label="Годинник">23:59</div></div>
+      <div class="hud hud-right">
+        <div id="coins" aria-label="Ґалеони">
+          <svg class="coin" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="34" cy="55" rx="24" ry="7" fill="#000" opacity=".35"/><g transform="translate(9 9)"><circle cx="23" cy="24" r="23" fill="#7a470c"/><circle cx="23" cy="22" r="23" fill="url(#g-coin)"/></g><g transform="translate(3 1)"><circle cx="25" cy="27" r="25" fill="#7a470c"/><circle cx="25" cy="25" r="25" fill="url(#g-coin)"/><circle cx="25" cy="25" r="21.500" fill="none" stroke="#8f560e" stroke-width="2.200" stroke-dasharray=".1 4.700" stroke-linecap="round"/><circle cx="25" cy="25" r="17.500" fill="none" stroke="#a8691a" stroke-width="1.300"/><text class="g" x="25.8" y="35.300" fill="#fff0b8">Ґ</text><text class="g" x="25" y="34.500" fill="#8a500a">Ґ</text></g></svg>
+          <b id="coins-n">0</b>
+        </div>
+        <button id="mute" type="button"></button>
+      </div>
     </header>
 
     <main id="screens">
@@ -58,12 +71,13 @@
   </div>
 
   <script src="js/lib/three.min.js"></script>
-  <script src="js/content.js?v=2"></script>
-  <script src="js/state.js?v=2"></script>
-  <script src="js/audio.js?v=2"></script>
-  <script src="js/stage.js?v=2"></script>
-  <script src="js/map.js?v=2"></script>
-  <script src="js/keeper.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/content.js?v=3"></script>
+  <script src="js/state.js?v=3"></script>
+  <script src="js/audio.js?v=3"></script>
+  <script src="js/diorama.js?v=3"></script>
+  <script src="js/stage.js?v=3"></script>
+  <script src="js/map.js?v=3"></script>
+  <script src="js/keeper.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
