@@ -1,6 +1,8 @@
 // Студенти й факультети: перетягнути ім'я на прапор або торкнутися імені, а потім прапора.
 Games.students = function (task, C) {
-  var T = CONTENT.students, F = CONTENT.flow, placed = State.data.parts[task.id] || (State.data.parts[task.id] = []), miss = 0, held = null, easy = false;
+  var T = CONTENT.students, F = CONTENT.flow, placed = State.data.parts[task.id] || (State.data.parts[task.id] = []), miss = 0, held = null, easy = false, active = false;
+  // На телефоні видно лише кілька імен, тож покладене прибираємо. На планшеті лишаємо порожнє місце, щоб інші не зсувалися.
+  var narrow = window.matchMedia('(max-width: 600px)').matches || document.documentElement.classList.contains('short');
   var home = {}, names = [];
   Object.keys(T.list).forEach(function (h) { T.list[h].forEach(function (s) { home[s] = h; names.push(s); }); });
   C.view('drag');
@@ -17,7 +19,7 @@ Games.students = function (task, C) {
   function seat(name) { flag[home[name]].lastChild.appendChild(C.make('span', '', name)); }
   placed.forEach(seat);
   C.shuffle(names).filter(function (s) { return placed.indexOf(s) < 0; }).forEach(function (s, i) {
-    var c = C.make('button', 'chip', s); c.dataset.s = s; c.style.animationDelay = i * 0.05 + 's'; tray.appendChild(c); c.addEventListener('pointerdown', grab);
+    var c = C.make('button', 'chip enter', s); c.dataset.s = s; c.style.animationDelay = i * 0.05 + 's'; tray.appendChild(c); c.addEventListener('pointerdown', grab); c.addEventListener('animationend', function () { c.classList.remove('enter'); });
   });
 
   function hold(c) {
@@ -26,46 +28,50 @@ Games.students = function (task, C) {
     glow(c && easy ? home[c.dataset.s] : null);
   }
   function glow(h) { Object.keys(flag).forEach(function (k) { flag[k].classList.toggle('glow', k === h); }); }
-  function under(x, y) { var r = Object.keys(flag).filter(function (h) { var q = flag[h].getBoundingClientRect(); return x >= q.left && x <= q.right && y >= q.top - 24 && y <= q.bottom + 20; }); return r[0] || null; }
+  // Палець має бути справді над прапором, а не просто поруч.
+  function under(x, y) { var r = Object.keys(flag).filter(function (h) { var q = flag[h].getBoundingClientRect(); return x >= q.left && x <= q.right && y >= q.top && y <= q.bottom; }); return r[0] || null; }
 
   function grab(e) {
     var c = e.currentTarget, x = e.clientX, y = e.clientY, moved = false, over = null;
-    if (c.classList.contains('busy') || e.button > 0) return;
-    e.preventDefault(); hold(c); Sound.play('tap');
-    try { c.setPointerCapture(e.pointerId); } catch (_) { /* старі браузери */ }
+    if (active || c.classList.contains('busy') || e.button > 0) return;
+    e.preventDefault(); active = true; c.classList.remove('enter', 'back'); hold(c); Sound.play('tap');
     function move(ev) {
       if (ev.pointerId !== e.pointerId) return;
-      var dx = ev.clientX - x, dy = ev.clientY - y; if (!moved && Math.hypot(dx, dy) < 8) return;
+      var dx = ev.clientX - x, dy = ev.clientY - y; if (!moved && Math.hypot(dx, dy) < 14) return;
       moved = true; c.classList.add('drag'); c.style.transform = 'translate(' + dx + 'px,' + (dy - 14) + 'px) rotate(' + Math.max(-7, Math.min(7, dx * 0.03)) + 'deg) scale(1.08)';
       var h = under(ev.clientX, ev.clientY); if (h !== over) { over = h; Object.keys(flag).forEach(function (k) { flag[k].classList.toggle('over', k === h); }); }
     }
     function end(ev) {
       if (ev.pointerId !== e.pointerId) return;
-      ['pointermove', 'pointerup', 'pointercancel'].forEach(function (t, i) { c.removeEventListener(t, i ? end : move); });
+      ['pointermove', 'pointerup', 'pointercancel'].forEach(function (t, i) { window.removeEventListener(t, i ? end : move); });
+      active = false; if (!c.isConnected) return;
       Object.keys(flag).forEach(function (k) { flag[k].classList.remove('over'); });
-      var h = ev.type === 'pointerup' && moved ? under(ev.clientX, ev.clientY) : null;
+      var far = Math.hypot(ev.clientX - x, ev.clientY - y) > 36, h = ev.type === 'pointerup' && moved && far ? under(ev.clientX, ev.clientY) : null;
       if (h) return drop(c, h);
-      c.classList.remove('drag'); c.style.transform = '';
-      if (moved) hold(null);
+      settle(c);
+      if (moved && far) hold(null);
     }
-    c.addEventListener('pointermove', move); c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   }
+
+  // Плавно повертає ім'я на його місце, воно весь час видиме.
+  function settle(c) { c.classList.remove('drag'); c.classList.add('back'); c.style.transform = ''; }
 
   function drop(c, h) {
     var s = c.dataset.s; if (c.classList.contains('busy')) return;
     if (home[s] !== h) {
-      miss++; Sound.play('wrong'); c.classList.remove('drag'); c.style.transform = ''; hold(null);
+      miss++; Sound.play('wrong'); settle(c); hold(null);
       flag[h].classList.remove('no'); void flag[h].offsetWidth; flag[h].classList.add('no'); help.textContent = T.wrong;
       if (miss >= 3 && !easy) { easy = true; help.textContent = T.easy; }
       return;
     }
     c.classList.add('busy'); hold(null); placed.push(s); State.save();
-    seat(s); flag[h].classList.remove('yes'); void flag[h].offsetWidth; flag[h].classList.add('yes'); Sound.play('right'); C.earn(T.each, flag[h]); c.remove(); help.textContent = easy ? T.easy : T.help;
+    seat(s); flag[h].classList.remove('yes'); void flag[h].offsetWidth; flag[h].classList.add('yes'); Sound.play('right'); C.earn(T.each, flag[h]); if (narrow) c.remove(); else { c.classList.remove('drag'); c.classList.add('out'); c.style.transform = ''; } help.textContent = easy ? T.easy : T.help;
     if (placed.length === names.length) { C.finish(task); hint.remove(); C.later(1500, C.next); }
   }
 
   hint.onclick = function () {
-    var c = held || tray.firstChild; if (!c) return;
+    var c = held || tray.querySelector('.chip:not(.out)'); if (!c) return;
     if (!C.spend(CONTENT.prices.hint)) { help.textContent = F.hintPoor; Sound.play('wrong'); return; }
     Sound.play('magic'); hold(c); glow(home[c.dataset.s]);
   };
