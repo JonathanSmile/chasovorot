@@ -190,6 +190,7 @@ var Stage = (function () {
       timber: 'bool lx=length(vec3(dFdx(vNl.x),dFdy(vNl.x),0.))>length(vec3(dFdx(vNl.z),dFdy(vNl.z),0.));vec2 tq=lx?vec2(vWp.x*.7,vWp.y*6.+vWp.z*6.):vec2(vWp.z*.7,vWp.x*6.+vWp.y*6.);float gr=fbm(tq+fbm3(tq*.6)*1.4);diffuseColor.rgb*=.5+.95*gr;diffuseColor.rgb*=.85+.3*noise(tq*vec2(2.,7.));',
       tree: 'float nn=noise(vec2(vWp.x*3.+vWp.z*2.,vWp.y*4.));diffuseColor.rgb*=.5+.9*nn;float sn=smoothstep(.58,.68,fbm3(vWp.xz*1.5+vWp.y*1.1)+.2*gn.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.79,.95),sn*.8);',
       wood: 'float pl=vWp.y/3.1,id=floor(pl);vec2 gq=vec2(vWp.x*.22+hash(vec2(id,3.))*30.,vWp.y*2.6);float gr=fbm(gq+vec2(0.,fbm3(gq*vec2(1.4,.5))*2.2)),fi=noise(vec2(vWp.x*1.3,vWp.y*46.));diffuseColor.rgb*=(.42+1.05*gr)*(.80+.34*fi)*(.72+.5*hash(vec2(id,8.)));float e=min(fract(pl),1.-fract(pl));diffuseColor.rgb*=.22+.78*smoothstep(0.,.022,e);hgt=gr*.10+smoothstep(0.,.03,e)*.06;',
+      run: 'vec2 rq=vec2(vWp.x,vWp.y+uLive);float rs=step(.5,fract(rq.y/11.));float rn=fbm(rq*.35);float lane=min(abs(abs(vWp.x)-1.6),abs(abs(vWp.x)-4.8));vec3 gr=mix(vec3(.11,.24,.10),vec3(.16,.33,.13),rs)*(.75+.5*rn);diffuseColor.rgb=mix(gr,vec3(.66,.74,.92),smoothstep(5.6,7.4,abs(vWp.x)+2.*(rn-.5)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.86,.5),smoothstep(.12,.05,lane)*step(.45,fract(rq.y/4.5)));',
       path: 'float pm=fbm(vWp.xy*2.4),pf=noise(vWp.xy*16.);diffuseColor.rgb=mix(vec3(.30,.27,.25),vec3(.50,.53,.62),smoothstep(.25,.7,pm))*(.82+.3*pf);',
       moss: 'float mn=fbm(vWp.xy*1.3),mm=fbm3(vWp.xy*5.);diffuseColor.rgb=mix(vec3(.10,.085,.06),vec3(.12,.20,.11),smoothstep(.35,.62,mn))*(.6+.8*mm);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.64,.80),smoothstep(.56,.70,fbm(vWp.xy*.7+9.)+.12*mm)*.8);',
       turf: 'float st=step(.5,fract(vWp.x*4.));diffuseColor.rgb=mix(vec3(.10,.23,.09),vec3(.14,.31,.12),st)*(.8+.4*noise(vWp.xz*30.));float q=length(vWp.xz);float ln=smoothstep(.035,.02,abs(q-.86))+smoothstep(.03,.015,abs(q-.24));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),clamp(ln,0.,1.)*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.87,.98),smoothstep(.55,.68,fbm3(vWp.xz*4.+2.))*.6);',
@@ -197,7 +198,7 @@ var Stage = (function () {
     }[kind];
     live = live || { value: 1 };
     var paper = kind === 'win' ? 'diffuseColor.rgb=mix(vec3(.17,.085,.035),diffuseColor.rgb*1.25,uLive);'
-      : kind === 'wood' ? '' : 'float lu=dot(diffuseColor.rgb,vec3(.35,.45,.2));diffuseColor.rgb=mix(mix(vec3(.30,.19,.09),vec3(.86,.70,.46),clamp(.30+lu*1.25,0.,1.)),diffuseColor.rgb,uLive);';
+      : kind === 'wood' || kind === 'run' ? '' : 'float lu=dot(diffuseColor.rgb,vec3(.35,.45,.2));diffuseColor.rgb=mix(mix(vec3(.30,.19,.09),vec3(.86,.70,.46),clamp(.30+lu*1.25,0.,1.)),diffuseColor.rgb,uLive);';
     mat.onBeforeCompile = function (q) {
       q.uniforms.uLive = live; q.uniforms.uT = time;
       q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp,vNl,vSn;')

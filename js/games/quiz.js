@@ -36,7 +36,7 @@ Games.card = function (C, opts, done) {
   C.shuffle(opts.a).forEach(function (a) {
     var b = C.make('button', 'opt', a); b.dataset.ok = a === opts.right ? 1 : '';
     b.onclick = function () {
-      if (over || b.classList.contains('dim')) return; over = true; var ok = !!b.dataset.ok; if (hint) hint.classList.add('hid');
+      if (over || b.classList.contains('dim')) return; var ok = !!b.dataset.ok; if (!ok && C.rewind()) { b.classList.add('dim'); return; } over = true; if (hint) hint.classList.add('hid');
       b.classList.add(ok ? 'good' : 'bad'); Array.prototype.forEach.call(box.children, function (o) { if (o.dataset.ok) o.classList.add('good'); else if (o !== b) o.classList.add('dim'); });
       done(ok, b, p);
     };

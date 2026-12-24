@@ -9,7 +9,7 @@ Games.mistake = function (task, C) {
     it.s.split(' ').forEach(function (w) {
       var wrong = w.indexOf('*') >= 0, b = C.make('button', 'word', w.replace(/\*/g, '')); if (wrong) bad = b; words.push(b); line.appendChild(b); line.appendChild(document.createTextNode(' '));
       b.onclick = function () {
-        if (over || b.classList.contains('dim')) return; over = true; var ok = b === bad; hint.classList.add('hid');
+        if (over || b.classList.contains('dim')) return; var ok = b === bad; if (!ok && C.rewind()) { b.classList.add('dim'); return; } over = true; hint.classList.add('hid');
         words.forEach(function (o) { if (o !== bad && o !== b) o.classList.add('dim'); }); bad.classList.add('found'); if (!ok) b.classList.add('miss');
         fix.textContent = T.fix + ' ' + it.fix; fix.classList.add('show');
         part.marks.push(ok ? 1 : 0); State.save();

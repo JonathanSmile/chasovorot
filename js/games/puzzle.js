@@ -63,7 +63,7 @@ Games.puzzle = function (task, C) {
   function drop(k, c) {
     if (over || !pos[k]) return;
     if (part.placed.indexOf(c) >= 0) { put(k); return; } // місце вже зайняте – не помилка
-    if (c !== k) { part.lives--; State.save(); candles.set(part.lives); Sound.play('wrong'); help.textContent = T.wrong; put(k); pick(null); if (part.lives <= 0) giveUp(); return; }
+    if (c !== k) { C.hurt(part); candles.set(part.lives); Sound.play('wrong'); help.textContent = T.wrong; put(k); pick(null); if (part.lives <= 0) giveUp(); return; }
     pos[k] = null; part.placed.push(k); State.save(); pick(null); put(k); help.textContent = T.help; Sound.play('right'); C.earn(T.each + (part.placed.length === 9 ? T.whole : 0), board.children[k]);
     if (part.placed.length === 9) whole();
   }

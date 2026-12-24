@@ -17,6 +17,7 @@ var Keeper = (function () {
       }).join('') + '</div>';
       html += '<h3>' + T.coins + ' (' + d.coins + ')</h3><div class="row">' +
         [10, 50, 100].map(function (n) { return btn('coins', n, '+' + n, 'btn-quiet'); }).join('') + '</div>';
+      if (d.coupons.length) html += '<h3>' + T.coupons + '</h3><ul class="spell-list">' + d.coupons.map(function (c, i) { var it = CONTENT.shop.coupons.filter(function (x) { return x.id === c.id; })[0]; return it ? '<li>' + it.name + (c.used ? ' – ' + CONTENT.shop.used_ : ' ' + btn('given', i, T.give, 'btn-quiet')) + '</li>' : ''; }).join('') + '</ul>';
       html += view === 'spells'
         ? '<ul class="spell-list">' + CONTENT.chapters.filter(function (c) { return c.spells.length; }).map(function (c) {
             return '<li>' + c.id + '. ' + c.spells.join(' / ') + '</li>';
@@ -39,6 +40,7 @@ var Keeper = (function () {
         if (act === 'jump') { State.jump(val); App.closeModal(); return App.start(true); }
         if (act === 'wipe') { State.reset(); App.closeModal(); return App.start(); }
         if (act === 'coins') { State.addCoins(val); App.bar(); }
+        if (act === 'given') { State.data.coupons[val].used = true; State.save(); }
         if (act === 'ask') view = 'sure';
         if (act === 'home') view = 'home';
         if (act === 'spells') view = 'spells';

@@ -39,8 +39,7 @@ Games.finale = function (task, C) {
       C.later(13200, note);
     }); });
   }
-  function note() { C.letter(T.note, function () { step(2); T.keeper ? keeper() : darkness(); }, 'center low long'); }
-  function keeper() { var u = C.put('center'), p = C.make('div', 'paper keeper'), b = C.make('button', 'btn late', CONTENT.flow.next); p.appendChild(C.make('h2', '', T.keeperTitle)); T.keeper.split('\n').forEach(function (l) { p.appendChild(C.make('p', '', l)); }); b.style.animationDelay = '2.5s'; b.onclick = function () { Sound.play('tap'); darkness(); }; p.appendChild(b); u.appendChild(p); Sound.play('paper'); }
+  function note() { C.letter(T.note, function () { step(2); darkness(); }, 'center low long'); }
   function darkness() {
     C.put(); var f = document.getElementById('fade'); f.className = 'on'; Stage.onBoom = null;
     C.later(1200, function () {
@@ -57,6 +56,7 @@ Games.finale = function (task, C) {
     document.getElementById('app').classList.remove('hush'); sky(); App.bar(); Sound.play('fanfare');
     var u = C.put('shout end'), h = C.make('h1', 'house-name', T.end), s = C.make('p', 'say', T.sum), r = C.make('p', 'say tally'); u.appendChild(h); u.appendChild(s);
     r.textContent = (d.faculty ? T.house + ': ' + CONTENT.houses[d.faculty] + ' · ' : '') + T.coins + ': ' + d.coins; u.appendChild(r);
+    var g = C.make('button', 'btn late', CONTENT.shop.open); g.style.animationDelay = '2s'; g.onclick = function () { Sound.play('tap'); Shop.open(); }; u.appendChild(g);
   }
-  if (d.final >= 3) flash(end); else if (d.final === 2) { sky(); T.keeper ? keeper() : darkness(); } else if (d.final === 1) { sky(); note(); } else midnight();
+  if (d.final >= 3) flash(end); else if (d.final === 2) { sky(); darkness(); } else if (d.final === 1) { sky(); note(); } else midnight();
 };

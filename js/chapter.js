@@ -41,6 +41,7 @@ var Chapter = (function () {
 
   // Монети летять від місця, де їх зароблено, до лічильника.
   function earn(sum, from) {
+    var bag = State.data.bag; if (bag.luck > 0) { bag.luck--; sum += Math.min(10, sum); Shop.changed(); }
     State.addCoins(sum); Sound.play('coin'); fly(from, el('coins'), Math.min(8, Math.max(2, Math.round(sum / 5)))); setTimeout(App.bar, calm.matches ? 0 : 520);
   }
   function fly(from, to, count) {
@@ -145,17 +146,20 @@ var Chapter = (function () {
   function lives(left) {
     var box = make('div', 'lives'), i; box.setAttribute('role', 'img');
     for (i = 0; i < CONTENT.lives; i++) { var c = make('i'); c.innerHTML = '<svg viewBox="0 0 24 44" aria-hidden="true"><rect x="6" y="19" width="12" height="23" rx="2.500" fill="#f1dfb4"/><path d="M6 23q2 5 4 1t4 2 4-3v-2.500q0-2-2-2H8q-2 0-2 2z" fill="#fff6dc"/><path d="M12 19v-4" stroke="#4a3018" stroke-width="1.600"/><path class="fire" d="M12 1c5 6 5.500 9 4.500 12S14 17 12 17s-3.500-1-4.500-4S7 7 12 1z" fill="#ffb02e"/><path class="fire" d="M12 7c2.500 3 2.500 5 2 6.500S13 16 12 16s-1.500-.7-2-2.500S9.500 10 12 7z" fill="#fff3b8"/></svg>'; box.appendChild(c); }
-    box.set = function (n) { box.setAttribute('aria-label', F.lives + ': ' + n); Array.prototype.forEach.call(box.children, function (c, k) { c.classList.toggle('off', k >= n); }); };
-    box.set(left); return box;
+    box.set = function (n) { box.setAttribute('aria-label', F.lives + ': ' + n); Array.prototype.forEach.call(box.querySelectorAll('i'), function (c, k) { c.classList.toggle('off', k >= n); }); };
+    box.set(left);
+    var more = make('b', 'spare'); box.appendChild(more);
+    Shop.watch(box, function () { more.textContent = State.data.bag.candles ? '+' + State.data.bag.candles : ''; }); return box;
   }
   function hintButton(price, use) {
-    var b = make('button', 'btn btn-coin btn-hint', F.hint); b.appendChild(make('span', 'price', String(price)));
+    var b = make('button', 'btn btn-coin btn-hint', F.hint), tag = make('span', 'price', String(price)), bag = State.data.bag; b.appendChild(tag);
     b.onclick = function () {
+      if (bag.hints > 0) { if (use() !== false) { bag.hints--; State.save(); Sound.play('magic'); Shop.changed(); } return; }
       if (State.data.coins < price) { Sound.play('wrong'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       if (use() !== false) { State.addCoins(-price); App.bar(); Sound.play('magic'); }
     };
-    b.classList.toggle('btn-off', State.data.coins < price);
-    return b;
+    b.fresh = function () { bag = State.data.bag; tag.textContent = bag.hints > 0 ? bag.hints : price; tag.classList.toggle('free', bag.hints > 0); b.classList.toggle('btn-off', !bag.hints && State.data.coins < price); };
+    Shop.watch(b, b.fresh); return b;
   }
   // Вступ до випробування: коротке пояснення й кнопка
   function intro(text, go, skip, label) {
@@ -171,10 +175,42 @@ var Chapter = (function () {
   }
   function part(task, fresh) { var g = State.data.parts; if (!g[task.id]) { g[task.id] = fresh; State.save(); } return g[task.id]; }
 
-  function leave() { run++; Stage.onBoom = null; el('app').classList.remove('hush'); el('flash').className = el('flash').className === 'on' ? 'off' : el('flash').className; if (Stage.room && Stage.room.game) Stage.room.game.stop(); if (el('fade')) el('fade').className = ''; if (ui()) put(); }
+  // Помилка: спершу згорає запасна свічка, якщо вона є
+  function hurt(part) {
+    var bag = State.data.bag; if (bag.candles > 0) { bag.candles--; toast(CONTENT.shop.used.candle); } else part.lives--;
+    State.save(); Shop.changed(); return part.lives;
+  }
+  // Піщинка часу: хибна відповідь не зараховується
+  function rewind() { var bag = State.data.bag; if (!bag.sand) return false; bag.sand--; State.save(); Shop.changed(); Sound.play('magic'); toast(CONTENT.shop.used.sand); return true; }
+  function toast(text) { var o = document.querySelector('.toast'); if (o) o.remove(); var p = make('p', 'toast', text); el('app').appendChild(p); setTimeout(function () { p.remove(); }, 2600); }
+
+  /* Перетягування. Тягнемо копію поверх екрана, а сама картка лишається на місці:
+     тому ні цілі, ні сусіди не зсуваються. Місця цілей запам'ятовуємо на початку. */
+  var dragging = false;
+  function drag(e, c, o) { // o: targets, pick(), drop(індекс), miss()
+    if (dragging || e.button > 0) return; e.preventDefault(); dragging = true; o.pick();
+    var app = el('app').getBoundingClientRect(), r = c.getBoundingClientRect(), x = e.clientX, y = e.clientY, far = false, ghost = null, spots = o.targets.map(function (t) { return t.getBoundingClientRect(); }), hot = -1;
+    function at(v) { for (var i = 0; i < spots.length; i++) if (v.clientX >= spots[i].left && v.clientX <= spots[i].right && v.clientY >= spots[i].top && v.clientY <= spots[i].bottom) return i; return -1; }
+    function mark(i) { if (i === hot) return; if (hot >= 0) o.targets[hot].classList.remove('over'); hot = i; if (i >= 0) o.targets[i].classList.add('over'); }
+    function shift(dx, dy, s) { ghost.style.transform = 'translate(' + (r.left - app.left + dx) + 'px,' + (r.top - app.top + dy) + 'px) scale(' + s + ')'; }
+    function move(v) {
+      if (v.pointerId !== e.pointerId) return; var dx = v.clientX - x, dy = v.clientY - y; if (!far && Math.hypot(dx, dy) < 12) return;
+      if (!far) { far = true; ghost = c.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('enter'); ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; el('app').appendChild(ghost); c.classList.add('lift'); }
+      shift(dx, dy - 12, 1.06); mark(at(v));
+    }
+    function end(v) {
+      if (v.pointerId !== e.pointerId) return; ['pointermove', 'pointerup', 'pointercancel'].forEach(function (t, k) { window.removeEventListener(t, k ? end : move); }); dragging = false; mark(-1); if (!ghost) return;
+      var i = v.type === 'pointerup' && c.isConnected && Math.hypot(v.clientX - x, v.clientY - y) > 30 ? at(v) : -1, ok = i >= 0 && o.drop(i);
+      if (ok || !c.isConnected) { ghost.remove(); c.classList.remove('lift'); return; }
+      ghost.style.transition = 'transform .25s cubic-bezier(.2, .9, .3, 1)'; shift(0, 0, 1); setTimeout(function () { ghost.remove(); c.classList.remove('lift'); }, 250); if (i < 0) o.miss();
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  }
+
+  function leave() { run++; Array.prototype.forEach.call(document.querySelectorAll('.ghost,.toast'), function (g) { g.remove(); }); Stage.onBoom = null; el('app').classList.remove('hush'); el('flash').className = el('flash').className === 'on' ? 'off' : el('flash').className; if (Stage.room && Stage.room.game) Stage.room.game.stop(); if (el('fade')) el('fade').className = ''; if (ui()) put(); }
 
   var api = {
-    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, intro: intro, letter: letter, wax: wax, guard: function (fn) { var r = run; return function () { if (r === run) fn(); }; }, cut: cut, dots: dots, part: part,
+    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, hurt: hurt, rewind: rewind, toast: toast, drag: drag, intro: intro, letter: letter, wax: wax, guard: function (fn) { var r = run; return function () { if (r === run) fn(); }; }, cut: cut, dots: dots, part: part,
     ready: function (k) { return !!CONTENT.story[k]; },
     spend: function (sum) { if (State.data.coins < sum) return false; State.addCoins(-sum); App.bar(); return true; }
   };

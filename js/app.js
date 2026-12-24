@@ -171,7 +171,7 @@ var App = (function () {
     el('modal').hidden = false;
     box.scrollTop = 0;
   }
-  function closeModal() { el('modal').hidden = true; el('modal-box').innerHTML = ''; }
+  function closeModal() { el('modal').hidden = true; el('modal-box').className = 'paper'; el('modal-box').innerHTML = ''; }
 
   function say(title, text) {
     modal(function (box) {
@@ -210,6 +210,8 @@ var App = (function () {
     el('gate').addEventListener('submit', answer);
     el('gate-help').addEventListener('click', function () { el('gate-msg').textContent = E.helpText; });
     el('mute').addEventListener('click', function () { Sound.toggle(); muteIcon(); Sound.play('tap'); });
+    el('shop').setAttribute('aria-label', CONTENT.shop.open);
+    el('shop').addEventListener('click', function () { Sound.play('tap'); Shop.open(); });
     el('back').setAttribute('aria-label', CONTENT.flow.toMap);
     el('back').addEventListener('click', function () { Sound.play('tap'); start(); });
     document.querySelector('.moon').addEventListener('click', Keeper.tap);

@@ -1,6 +1,6 @@
 // Студенти й факультети: перетягнути ім'я на прапор або торкнутися імені, а потім прапора.
 Games.students = function (task, C) {
-  var T = CONTENT.students, held = null, active = false, over = false;
+  var T = CONTENT.students, held = null, over = false;
   var part = State.data.parts[task.id]; if (!part || Array.isArray(part)) part = State.data.parts[task.id] = { placed: part || [], lives: CONTENT.lives };
   var placed = part.placed;
   // На телефоні видно лише кілька імен, тож покладене прибираємо. На планшеті лишаємо порожнє місце, щоб інші не зсувалися.
@@ -29,51 +29,28 @@ Games.students = function (task, C) {
     glow(null);
   }
   function glow(h) { Object.keys(flag).forEach(function (k) { flag[k].classList.toggle('glow', k === h); }); }
-  // Палець має бути справді над прапором, а не просто поруч.
-  function under(x, y) { var r = Object.keys(flag).filter(function (h) { var q = flag[h].getBoundingClientRect(); return x >= q.left && x <= q.right && y >= q.top && y <= q.bottom; }); return r[0] || null; }
-
   function grab(e) {
-    var c = e.currentTarget, x = e.clientX, y = e.clientY, moved = false, above = null;
-    if (active || over || c.classList.contains('busy') || e.button > 0) return;
-    e.preventDefault(); active = true; c.classList.remove('enter', 'back'); hold(c); Sound.play('tap');
-    function move(ev) {
-      if (ev.pointerId !== e.pointerId) return;
-      var dx = ev.clientX - x, dy = ev.clientY - y; if (!moved && Math.hypot(dx, dy) < 14) return;
-      moved = true; c.classList.add('drag'); c.style.transform = 'translate(' + dx + 'px,' + (dy - 14) + 'px) rotate(' + Math.max(-7, Math.min(7, dx * 0.03)) + 'deg) scale(1.08)';
-      var h = under(ev.clientX, ev.clientY); if (h !== above) { above = h; Object.keys(flag).forEach(function (k) { flag[k].classList.toggle('over', k === h); }); }
-    }
-    function end(ev) {
-      if (ev.pointerId !== e.pointerId) return;
-      ['pointermove', 'pointerup', 'pointercancel'].forEach(function (t, i) { window.removeEventListener(t, i ? end : move); });
-      active = false; if (!c.isConnected) return;
-      Object.keys(flag).forEach(function (k) { flag[k].classList.remove('over'); });
-      var far = Math.hypot(ev.clientX - x, ev.clientY - y) > 36, h = ev.type === 'pointerup' && moved && far ? under(ev.clientX, ev.clientY) : null;
-      if (h) return drop(c, h);
-      settle(c);
-      if (moved && far) hold(null);
-    }
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    var c = e.currentTarget; if (over || c.classList.contains('busy')) return; c.classList.remove('enter');
+    C.drag(e, c, { targets: Object.keys(flag).map(function (h) { return flag[h]; }), pick: function () { hold(c); Sound.play('tap'); }, drop: function (i) { return drop(c, Object.keys(flag)[i]); }, miss: function () { hold(null); } });
   }
 
-  // Плавно повертає ім'я на його місце, воно весь час видиме.
-  function settle(c) { c.classList.remove('drag'); c.classList.add('back'); c.style.transform = ''; }
-
   function drop(c, h) {
-    var s = c.dataset.s; if (over || c.classList.contains('busy')) return;
+    var s = c.dataset.s; if (over || c.classList.contains('busy')) return false;
     if (home[s] !== h) {
-      part.lives--; State.save(); candles.set(part.lives); Sound.play('wrong'); settle(c); hold(null);
+      C.hurt(part); candles.set(part.lives); Sound.play('wrong'); hold(null);
       flag[h].classList.remove('no'); void flag[h].offsetWidth; flag[h].classList.add('no'); help.textContent = T.wrong;
       if (part.lives <= 0) giveUp();
-      return;
+      return false;
     }
     c.classList.add('busy'); hold(null); placed.push(s); State.save();
-    seat(s); flag[h].classList.remove('yes'); void flag[h].offsetWidth; flag[h].classList.add('yes'); Sound.play('right'); C.earn(T.each, flag[h]); if (narrow) c.remove(); else { c.classList.remove('drag'); c.classList.add('out'); c.style.transform = ''; } help.textContent = T.help;
-    if (placed.length === names.length) { C.finish(task); hint.remove(); C.later(1500, C.next); }
+    seat(s); flag[h].classList.remove('yes'); void flag[h].offsetWidth; flag[h].classList.add('yes'); Sound.play('right'); C.earn(T.each, flag[h]); if (narrow) c.remove(); else c.classList.add('out'); help.textContent = T.help;
+    if (placed.length === names.length) { C.finish(task); hint.classList.add('hid'); C.later(1500, C.next); }
+    return true;
   }
 
   // Свічки згасли: решта імен стає на місця без ґалеонів.
   function giveUp() {
-    over = true; help.textContent = T.out; hint.remove(); C.finish(task);
+    over = true; help.textContent = T.out; hint.classList.add('hid'); C.finish(task);
     Array.prototype.forEach.call(tray.querySelectorAll('.chip:not(.out)'), function (c, i) {
       C.later(700 + i * 260, function () { seat(c.dataset.s); flag[home[c.dataset.s]].lastChild.lastChild.classList.add('free'); if (narrow) c.remove(); else c.classList.add('out'); Sound.play('step'); });
     });
