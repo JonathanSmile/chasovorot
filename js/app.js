@@ -9,13 +9,13 @@ var App = (function () {
   /* ---------- Верхня панель ---------- */
   var GEM = '<svg viewBox="0 0 36 48" aria-hidden="true"><path class="socket" d="M18 2L33 15 27 41 18 46 9 41 3 15z"/>' +
     '<g class="gem"><path d="M18 6L29.500 16.500 18 20z" fill="#fff3c4"/><path d="M18 6L6.500 16.500 18 20z" fill="#ffd46e"/><path d="M6.500 16.500L18 20 11.500 38.500z" fill="#f0a02c"/><path d="M29.500 16.500L18 20l6.500 18.500z" fill="#ffc04a"/><path d="M18 20l6.500 18.500L18 42l-6.500-3.500z" fill="#c9701a"/><path d="M18 6l3 8-3 6-3-6z" fill="#fffbe8" opacity=".85"/></g></svg>';
-  function dial() {
+  function dial(late) { // late: північ уже настала
     var s = '', i, a, R = ['XII', 'III', 'VI', 'IX'];
     for (i = 0; i < 60; i++) { a = i * 6; s += '<path d="M60 ' + (i % 5 ? 18.5 : 17) + 'V' + (i % 5 ? 20.5 : 23) + '" transform="rotate(' + a + ' 60 60)" stroke="#e9c46a" stroke-width="' + (i % 5 ? 0.7 : 1.8) + '"/>'; }
     for (i = 0; i < 24; i++) { a = i / 24 * Math.PI * 2; s += '<circle cx="' + (60 + Math.sin(a) * 49.5).toFixed(1) + '" cy="' + (60 - Math.cos(a) * 49.5).toFixed(1) + '" r="1.700" fill="#fff0bf"/>'; }
     for (i = 0; i < 4; i++) { a = i * Math.PI / 2; s += '<text x="' + (60 + Math.sin(a) * 30).toFixed(1) + '" y="' + (64.5 - Math.cos(a) * 30).toFixed(1) + '">' + R[i] + '</text>'; }
     return '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="url(#g-gold)"/><circle cx="60" cy="60" r="53.500" fill="#5b3510"/><circle cx="60" cy="60" r="52" fill="url(#g-gold2)"/><circle cx="60" cy="60" r="45" fill="#3b210a"/><circle cx="60" cy="60" r="43.500" fill="url(#g-night)"/>' + s +
-      '<g stroke-linecap="round"><path d="M60 62L60 38M57.500 44h5" stroke="#ffe6a6" stroke-width="4" transform="rotate(-.5 60 60)"/><path d="M60 64V25" stroke="#ffe6a6" stroke-width="2.600" transform="rotate(-6 60 60)"/><path class="tick" d="M60 70V23" stroke="#ff7a4a" stroke-width="1.200"/></g><circle cx="60" cy="60" r="4" fill="url(#g-gold)"/><path d="M27 42a38 38 0 0 1 62-8c-20-7-46-4-62 8z" fill="#fff" opacity=".13"/></svg>';
+      '<g stroke-linecap="round"><path d="M60 62L60 38M57.500 44h5" stroke="#ffe6a6" stroke-width="4" transform="rotate(' + (late ? 0 : -0.5) + ' 60 60)"/><path d="M60 64V25" stroke="#ffe6a6" stroke-width="2.600" transform="rotate(' + (late ? 0 : -6) + ' 60 60)"/><path class="tick" d="M60 70V23" stroke="#ff7a4a" stroke-width="1.200"/></g><circle cx="60" cy="60" r="4" fill="url(#g-gold)"/><path d="M27 42a38 38 0 0 1 62-8c-20-7-46-4-62 8z" fill="#fff" opacity=".13"/></svg>';
   }
   function bar() {
     var d = State.data, got = 0, s = '';
@@ -24,6 +24,8 @@ var App = (function () {
     el('shards').innerHTML = s;
     el('shards').setAttribute('aria-label', 'Уламки часоворота: ' + got + ' із 7');
     countTo(d.coins);
+    el('clock').textContent = d.final ? '00:00' : '23:59';
+    if (el('dial').dataset.f !== String(d.final)) { el('dial').dataset.f = d.final; el('dial').innerHTML = dial(d.final > 0); el('dial').classList.toggle('alive', d.final > 0); }
     el('bar').classList.toggle('in-game', d.entered);
     if (d.faculty) document.documentElement.dataset.faculty = d.faculty;
     else delete document.documentElement.dataset.faculty;
@@ -196,7 +198,6 @@ var App = (function () {
   }
 
   function init() {
-    el('dial').innerHTML = dial();
     el('title').textContent = E.title;
     el('folded-hint').textContent = E.folded;
     if (Stage.ok) document.documentElement.style.setProperty('--paper-img', 'url(' + Stage.paperImage(900, 640) + ')');
@@ -217,7 +218,7 @@ var App = (function () {
       if (!b) return;
       var c = CONTENT.chapters[b.dataset.id - 1], n = State.data.chapter;
       Sound.play('tap');
-      if (c.id === n && Chapter.ready(n)) { if (el('map').className === 'drawing') return; Chapter.enter(n); return; }
+      if (c.id === n && Chapter.ready(n) && (!State.data.chests[7] || n === 7)) { if (el('map').className === 'drawing') return; Chapter.enter(n); return; }
       say(c.name, c.id === n ? CONTENT.map.soon : c.id < n ? CONTENT.map.done : CONTENT.map.closed);
     });
 

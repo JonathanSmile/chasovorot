@@ -15,6 +15,7 @@ var State = (function () {
       chests: {},       // відкриті скрині, напр. { 1: true }
       spells: [],       // номери розділів, чиї закляття введено
       used: [],         // уже показані питання
+      final: 0,         // фінал: 1 – північ настала, 2 – послання прочитано, 3 – усе пройдено
       muted: false
     };
   }
@@ -54,6 +55,7 @@ var State = (function () {
       d.entered = true;
       d.chapter = n;
       d.spells = [];
+      d.final = 0;
       for (i = 1; i < n; i++) { d.spells.push(i); d.chests[i] = true; }
       Object.keys(d.chests).forEach(function (k) { if (+k >= n) delete d.chests[k]; });
       ['tasks', 'parts', 'notes'].forEach(function (g) { Object.keys(d[g]).forEach(function (k) { if (parseInt(k, 10) >= n) delete d[g][k]; }); });

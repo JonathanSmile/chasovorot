@@ -234,7 +234,7 @@ var Stage = (function () {
     geo.computeVertexNormals();
     var m = new T.Mesh(geo, rockMat); m.receiveShadow = true; world.add(m); return m;
   }
-  var crag = rocky(new T.CylinderGeometry(23, 34, 13, 130, 22), function (v) {
+  var crag = rocky(new T.CylinderGeometry(23, 34, 13, 130, 22).rotateY(Math.PI), function (v) {
     var q = ridge(v.x * 0.09 + 5, v.y * 0.16 + 2, v.z * 0.09), out = v.y > 6.4 ? 0 : (q - 0.45) * 8, l = Math.hypot(v.x, v.z) || 1;
     v.x += v.x / l * out; v.z += v.z / l * out; v.y += v.y > 6.4 ? 0 : (n3(v.x * 0.4, 3, v.z * 0.4) - 0.5) * 1.6;
   });
@@ -353,11 +353,11 @@ var Stage = (function () {
   flames.frustumCulled = false; world.add(flames);
 
   // Свічки для інших сцен: свій набір із тим самим воском і полум'ям
-  function candleSet(n) {
+  function candleSet(n, big) {
     var w = new T.InstancedMesh(waxG, wax.material, n), g = new T.BufferGeometry(), a = new Float32Array(n * 3), r = new Float32Array(n), q = new T.Object3D();
     for (var j = 0; j < n; j++) r[j] = rnd();
     g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('aR', new T.BufferAttribute(r, 1));
-    var f = new T.Points(g, flameMaterial(1)); f.frustumCulled = w.frustumCulled = false;
+    var f = new T.Points(g, flameMaterial(big || 1)); f.frustumCulled = w.frustumCulled = false;
     return {
       wax: w, flames: f,
       set: function (j, x, y, z, h) { q.position.set(x, y, z); q.scale.set(1, h, 1); q.updateMatrix(); w.setMatrixAt(j, q.matrix); a[j * 3] = x; a[j * 3 + 1] = y + h / 2 + 0.13; a[j * 3 + 2] = z; },
@@ -389,6 +389,30 @@ var Stage = (function () {
       pa[j] = Math.max(0, s.life / s.max);
     }
     sparkG.attributes.position.needsUpdate = sparkG.attributes.aA.needsUpdate = true;
+  }
+
+  /* Феєрверки: кожен залп рахує відеокарта, ми лише задаємо місце, час і колір */
+  var FB = 18, FP = 190, FN = FB * FP, party = false, nextFire = 0, fireAt = 0, rockets = [];
+  var fo = new Float32Array(FN * 3), fv = new Float32Array(FN * 3), fc = new Float32Array(FN * 3), ft = new Float32Array(FN), fireG = new T.BufferGeometry();
+  for (i = 0; i < FN; i++) ft[i] = -99;
+  fireG.setAttribute('position', new T.BufferAttribute(fo, 3)); fireG.setAttribute('aV', new T.BufferAttribute(fv, 3)); fireG.setAttribute('aC', new T.BufferAttribute(fc, 3)); fireG.setAttribute('aT', new T.BufferAttribute(ft, 1));
+  var fire = new T.Points(fireG, new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: snowU,
+    vertexShader: 'attribute vec3 aV,aC;attribute float aT;uniform float uT,uPx;varying vec3 vC;void main(){float t=uT-aT;float on=step(0.,t)*step(t,3.4);vec3 p=position+aV*(1.-exp(-1.5*t))/1.5-vec3(0.,1.1*t*t,0.);vec4 m=viewMatrix*vec4(p,1.);float f=exp(-t*1.05)*(1.-smoothstep(2.3,3.4,t))*(.72+.28*sin(uT*34.+aV.x*40.)*smoothstep(.8,1.6,t));vC=mix(vec3(1.,.95,.85),aC,smoothstep(0.,.35,t))*f*on*2.6;gl_PointSize=on*uPx*clamp(1150./-m.z,3.,46.);gl_Position=projectionMatrix*m;}',
+    fragmentShader: 'varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vC*(exp(-r*3.4)+exp(-r*12.))*smoothstep(1.,.7,r),1.);}'
+  }));
+  fire.frustumCulled = false; world.add(fire);
+  var fireLight = new T.PointLight(0xffffff, 0, 120, 1.2); world.add(fireLight);
+  var HUE = [[1, 0.72, 0.22], [1, 0.28, 0.2], [0.35, 1, 0.55], [0.42, 0.62, 1], [0.95, 0.45, 1], [1, 0.95, 0.8]];
+  function boom(x, y, z) {
+    var c = HUE[Math.floor(Math.random() * 6)], c2 = Math.random() < 0.4 ? HUE[Math.floor(Math.random() * 6)] : c, ring = Math.random() < 0.28, power = 17 + Math.random() * 15, b = nextFire * FP; nextFire = (nextFire + 1) % FB;
+    for (var j = 0; j < FP; j++) { var k = b + j, u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), q = power * (ring ? 1 : 0.75 + Math.random() * 0.35), h = j % 2 ? c : c2; fo.set([x, y, z], k * 3); fv.set(ring ? [Math.cos(a) * q, Math.sin(a) * q * 0.92, Math.sin(a) * q * 0.4] : [Math.cos(a) * s * q, u * q, Math.sin(a) * s * q], k * 3); fc.set(h, k * 3); ft[k] = time.value; }
+    ['position', 'aV', 'aC', 'aT'].forEach(function (n) { fireG.attributes[n].needsUpdate = true; }); fireLight.position.set(x, y, z + 14); fireLight.color.setRGB(c[0], c[1], c[2]); fireLight.intensity = 1500; if (api.onBoom) api.onBoom();
+  }
+  function moveFire(dt) {
+    fireLight.intensity *= Math.exp(-dt * 2.6); if (!party) return; fireAt -= dt;
+    if (fireAt <= 0) { fireAt = 0.25 + Math.random() * 0.6; var tall = H > W; rockets.push({ x: (Math.random() - 0.5) * (tall ? 46 : 84), y: 2, z: CZ - 4 - Math.random() * 26, to: 34 + Math.random() * 22, v: 40 }); }
+    rockets = rockets.filter(function (r) { r.y += r.v * dt; r.v *= 1 - 0.35 * dt; spark(r.x + (Math.random() - 0.5) * 0.3, r.y, r.z, 0, -2, 0, 0.7); spark(r.x, r.y - 0.4, r.z, 0, -1, 0, 0.5); if (r.y < r.to && r.v > 8) return true; boom(r.x, r.y, r.z); return false; });
   }
 
   /* Часоворот */
@@ -495,7 +519,7 @@ var Stage = (function () {
   var shared = {
     time: time, NOISE: NOISE, rich: rich, sprite: sprite, env: api.env, gold: gold, oldGold: oldGold, shardMat: shardMat, shardGeo: shards[0].geometry, prism: prismG,
     px: snowU.uPx, flameMaterial: flameMaterial, ridge: ridge, rnd: rnd, between: between, ease: ease, clamp: clamp,
-    skyFull: skyFull, candles: candleSet, spark: spark, paused: function () { return !document.getElementById('modal').hidden; }, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
+    turner: { group: turner, a: ringA, b: ringB, heart: heart, core: core }, skyFull: skyFull, candles: candleSet, spark: spark, paused: function () { return !document.getElementById('modal').hidden; }, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
   };
   var board = new Diorama(shared), rooms = new Rooms(shared), built = {}, room = null, chest = null, view = 'note', roomCam = new T.PerspectiveCamera(44, 1, 0.1, 600), rp = new T.Vector3(), ra = new T.Vector3(), slot = { x: 0, y: 0 };
 
@@ -508,11 +532,13 @@ var Stage = (function () {
   function done() { var f = after; after = null; if (f) f(); }
 
   function moveWorld(dt, t) {
+    moveFire(dt);
     var tall = H > W, fly = mode === 'fly' ? since / 2.9 : 0, ask = mode === 'ask' ? ease(since / 1.6) : mode === 'fly' ? 1 : 0;
     look.lerp(lookTo, Math.min(1, dt * 2.5));
     var e = fly * fly * fly;
     pos.set(look.x * 0.9 + Math.sin(t * 0.21) * 0.25, 3.7 - look.y * 0.45 + Math.sin(t * 0.33) * 0.12 + e * 13, 15 - e * 50);
     aim.set(look.x * 2.4, (tall ? 13.5 : 12.4) - look.y * 1.5 + e * 9, CZ);
+    if (mode === 'party') { pos.set(look.x * 1.2 + Math.sin(t * 0.15) * 2.4, 5.2 + Math.sin(t * 0.2) * 0.5, 13); aim.set(look.x * 2, tall ? 20 : 17.5, CZ); }
     cam.position.copy(pos); cam.lookAt(aim);
     if (fly) { cam.rotateZ(Math.sin(fly * 5) * 0.05 * fly); cam.fov = cam.userData.fov * (1 + 0.32 * e); cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
@@ -529,6 +555,7 @@ var Stage = (function () {
     tPos.set(tx * ask, 4 + (ty - 4) * ask + Math.sin(t * 0.9) * 0.09, 6 - ask * 1.2);
     if (shake > 0) { shake = Math.max(0, shake - dt); tPos.x += Math.sin(t * 60) * shake * 0.22; }
     tScale = 0.7 * (1 - ask * (tall ? 0.34 : 0.2));
+    turner.visible = aura.visible = mode !== 'party'; if (mode === 'party') tPos.y = -40;
     turner.position.copy(tPos); turner.scale.setScalar(tScale);
     var flash = mode === 'burst' ? Math.sin(clamp(since / 1.7, 0, 1) * Math.PI) : 0;
     aura.position.copy(tPos); aura.position.z -= 0.6;
@@ -674,7 +701,7 @@ var Stage = (function () {
     }
     board.fit(W, H, hud); board.chapter(m.now, m.fast, m.first); renderer.shadowMap.needsUpdate = true;
   };
-  api.home = function () { world.add(sparkPts); set('home'); spin = 0; ringA.rotation.y = 0.3; renderer.shadowMap.needsUpdate = true; };
+  api.home = function () { world.add(sparkPts, turner); party = false; set('home'); spin = 0; ringA.rotation.y = 0.3; renderer.shadowMap.needsUpdate = true; };
   api.burst = function (cb) { set('burst', cb); };
   api.wrong = function () { shake = 0.6; };
   api.fly = function (cb) { set('fly', cb); };
@@ -686,9 +713,12 @@ var Stage = (function () {
     if (!chest) chest = rooms.chest();
     room = built[name] = built[name] || rooms[name]();
     room.scene.add(chest.group, chest.gem, sparkPts); chest.hide();
+    if (room.enter) room.enter();
     view = first; aimRoom(-1); set('room'); api.room = room; api.chest = chest;
   };
   api.view = function (name, cut) { view = name; if (cut && room) aimRoom(-1); };
+  // Нічне небо у феєрверках над замком
+  api.party = function () { world.add(sparkPts, turner); if (!party) fireAt = 0; party = true; set('party'); renderer.shadowMap.needsUpdate = true; };
   // Точка екрана в пікселях, куди полетить уламок
   api.slot = function (x, y) { slot.x = x / W * 2 - 1; slot.y = 1 - y / H * 2; };
 

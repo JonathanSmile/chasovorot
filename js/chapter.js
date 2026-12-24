@@ -55,16 +55,16 @@ var Chapter = (function () {
   }
 
   /* Записка на берегах підручника: слова проступають чорнилом */
-  function note(S) {
-    view('note');
-    var u = put('center'), p = make('div', 'paper letter'), t = 0.5;
-    S.note.forEach(function (l) {
+  function note(S) { view('note'); letter(S.note, function () { State.data.notes[n] = true; State.save(); next(); }); }
+  function letter(lines, go, cls) {
+    var u = put(cls || 'center'), p = make('div', 'paper letter'), t = 0.5;
+    lines.forEach(function (l) {
       var q = make('p', l[0] === 'Д. М.' ? 'draco' : 'hermione');
       l[1].split(' ').forEach(function (w) { var s = make('span', '', w); s.style.animationDelay = t.toFixed(2) + 's'; t += 0.09 + w.length * 0.018; q.appendChild(s); q.appendChild(document.createTextNode(' ')); });
       var a = make('span', 'sign', '– ' + l[0]); a.style.animationDelay = t.toFixed(2) + 's'; t += 0.7; q.appendChild(a); p.appendChild(q);
     });
     var b = make('button', 'btn', F.next); b.style.animationDelay = t.toFixed(2) + 's'; b.classList.add('late');
-    b.onclick = function () { Sound.play('tap'); State.data.notes[n] = true; State.save(); next(); };
+    b.onclick = function () { Sound.play('tap'); go(); };
     p.appendChild(b); u.appendChild(p); Sound.play('paper');
   }
 
@@ -96,12 +96,12 @@ var Chapter = (function () {
 
   /* Печатка для Хранителя, потім закляття з бирки */
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-  function wax(k) {
+  function wax(k, mark) {
     return '<svg class="wax" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="wx" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#e2574a"/><stop offset=".45" stop-color="#a5231f"/><stop offset="1" stop-color="#560d10"/></radialGradient></defs>' +
       '<path d="M100 6c17-3 27 8 42 11s27 11 32 26 17 25 18 41-8 27-8 43-9 31-24 37-24 18-41 23-31-3-47 1-31-7-41-19-24-20-25-37 5-29 2-44 3-32 16-42 20-24 35-31 26-7 41-9z" fill="url(#wx)"/>' +
       '<circle cx="100" cy="99" r="66" fill="none" stroke="#4d0a0d" stroke-width="7" opacity=".75"/><circle cx="101" cy="101" r="66" fill="none" stroke="#f08a78" stroke-width="1.6" opacity=".6"/>' +
-      '<g fill="none" stroke-linejoin="round" stroke-linecap="round"><g stroke="#4d0a0d" stroke-width="6"><path d="M76 58h48M76 128h48M81 60c0 22 17 23 17 33s-17 11-17 33M119 60c0 22-17 23-17 33s17 11 17 33"/></g><g stroke="#f3a08e" stroke-width="1.700" transform="translate(1.500 2)"><path d="M76 58h48M76 128h48M81 60c0 22 17 23 17 33s-17 11-17 33M119 60c0 22-17 23-17 33s17 11 17 33"/></g></g>' +
-      '<text x="100" y="156" text-anchor="middle" fill="#4d0a0d">' + ROMAN[k - 1] + '</text><path d="M44 58c12-24 34-36 60-37" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".28"/></svg>';
+      (mark ? '<text class="big" x="101.500" y="137" text-anchor="middle" fill="#f3a08e">' + mark + '</text><text class="big" x="100" y="135" text-anchor="middle" fill="#4d0a0d">' + mark + '</text><g>' : '<g fill="none" stroke-linejoin="round" stroke-linecap="round"><g stroke="#4d0a0d" stroke-width="6"><path d="M76 58h48M76 128h48M81 60c0 22 17 23 17 33s-17 11-17 33M119 60c0 22-17 23-17 33s17 11 17 33"/></g><g stroke="#f3a08e" stroke-width="1.700" transform="translate(1.500 2)"><path d="M76 58h48M76 128h48M81 60c0 22 17 23 17 33s-17 11-17 33M119 60c0 22-17 23-17 33s17 11 17 33"/></g>') + '</g>' +
+      (mark ? '' : '<text x="100" y="156" text-anchor="middle" fill="#4d0a0d">' + ROMAN[k - 1] + '</text>') + '<path d="M44 58c12-24 34-36 60-37" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".28"/></svg>';
   }
   function seal(S) {
     view('chest');
@@ -171,10 +171,10 @@ var Chapter = (function () {
   }
   function part(task, fresh) { var g = State.data.parts; if (!g[task.id]) { g[task.id] = fresh; State.save(); } return g[task.id]; }
 
-  function leave() { run++; if (Stage.room && Stage.room.game) Stage.room.game.stop(); if (el('fade')) el('fade').className = ''; if (ui()) put(); }
+  function leave() { run++; Stage.onBoom = null; el('app').classList.remove('hush'); el('flash').className = el('flash').className === 'on' ? 'off' : el('flash').className; if (Stage.room && Stage.room.game) Stage.room.game.stop(); if (el('fade')) el('fade').className = ''; if (ui()) put(); }
 
   var api = {
-    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, intro: intro, cut: cut, dots: dots, part: part,
+    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, intro: intro, letter: letter, wax: wax, guard: function (fn) { var r = run; return function () { if (r === run) fn(); }; }, cut: cut, dots: dots, part: part,
     ready: function (k) { return !!CONTENT.story[k]; },
     spend: function (sum) { if (State.data.coins < sum) return false; State.addCoins(-sum); App.bar(); return true; }
   };

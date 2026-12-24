@@ -223,7 +223,7 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
 .house-ravenclaw { --h1: #2f5cb0; --h2: #122a5e; --h3: #e0ab72; } .house-hufflepuff { --h1: #e2a71f; --h2: #92600a; --h3: #2b2016; }
 .btn[class*=house-] { --accent: var(--h1); font-size: 24px; min-width: 190px; }
 #room-ui.shout { justify-content: center; gap: 14px; padding-bottom: 24vh; }
-.house-name { font: 700 clamp(58px, 13vw, 158px)/1 var(--title); color: var(--h3); text-shadow: 0 3px 0 var(--h2), 0 6px 0 var(--h2), 0 0 46px var(--h1), 0 0 90px var(--h1); animation: slam .8s both cubic-bezier(.2, 1.5, .4, 1); }
+.house-name { font: 700 clamp(58px, 13vw, 158px)/1 var(--title); font-variant-numeric: lining-nums; color: var(--h3); text-shadow: 0 3px 0 var(--h2), 0 6px 0 var(--h2), 0 0 46px var(--h1), 0 0 90px var(--h1); animation: slam .8s both cubic-bezier(.2, 1.5, .4, 1); }
 .house-hufflepuff .house-name { color: #ffd257; }
 .shout .say { padding: 10px 26px; border-radius: 30px; color: #fff2d2; background: rgba(10, 6, 20, .66); animation: ink .6s .7s both; }
 
@@ -271,6 +271,27 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
 .pips { display: flex; gap: 9px; justify-content: center; } .pips i { width: 34px; height: 18px; } .pips svg { display: block; width: 100%; height: 100%; opacity: .28; filter: grayscale(1); transition: opacity .3s, transform .4s cubic-bezier(.2, 1.8, .4, 1); transform: scale(.8); } .pips .on svg { opacity: 1; filter: drop-shadow(0 0 5px #ffb84a); transform: none; }
 .over { position: absolute; left: 50%; bottom: 24px; width: min(620px, calc(100% - 32px)); margin-left: calc(min(620px, 100% - 32px) / -2); }
 .pop { position: absolute; left: 0; top: 0; font: 700 40px/1 var(--title); color: #ffe08a; text-shadow: 0 2px 6px #000, 0 0 16px #c9701a; pointer-events: none; } .pop.bad { color: #ff7a5e; text-shadow: 0 2px 6px #000, 0 0 16px #a01810; }
+/* Три в ряд */
+.moves { display: grid; justify-items: center; line-height: 1; } .moves b { font: 700 38px/1 var(--title); font-variant-numeric: lining-nums; color: #ffe0a0; } .moves span { font-size: 15px; color: #e6d3aa; } .moves.low b { color: #ff7a5e; animation: glowing .5s infinite alternate; }
+.goals { display: flex; justify-content: center; gap: 22px; } .goal { display: flex; align-items: center; gap: 8px; } .goal svg { width: 48px; height: 48px; } .goal b { font: 700 25px/1 var(--title); font-variant-numeric: lining-nums; } .goal.full { filter: drop-shadow(0 0 8px #6fe39a); } .goal.full b { color: #8ff0b0; }
+.grid { position: relative; margin: auto; border-radius: 18px; touch-action: none; background: linear-gradient(rgba(20, 34, 34, .9), rgba(8, 14, 18, .93)); box-shadow: 0 0 0 4px #7a4a14, 0 0 0 7px #e2b252, 0 0 0 9px #6d3f0c, 0 18px 44px rgba(0, 0, 0, .65); overflow: hidden; }
+.grid::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(rgba(255, 255, 255, .055) 0 25%, transparent 0 50%) 0 0 / calc(var(--s) * 2) calc(var(--s) * 2); }
+.tile { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); padding: calc(var(--s) * .09); transition: transform .24s cubic-bezier(.3, .1, .3, 1.1); } .tile svg, .goal svg { display: block; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); } .tile svg { width: 100%; height: 100%; transition: transform .22s, opacity .22s; } .tile.held svg { transform: scale(1.16); filter: drop-shadow(0 0 9px #ffe08a); } .tile.gone svg { transform: scale(1.7) rotate(40deg); opacity: 0; } .tile.tip svg { animation: tip .5s 6 alternate ease-in-out; }
+.flask { position: absolute; right: 26px; bottom: 26px; width: 74px; height: 98px; padding: 4px; filter: drop-shadow(0 0 16px rgba(60, 140, 255, .9)); } .flask svg { display: block; width: 100%; height: 100%; } .flask.shake { animation: shake .4s; }
+.whisper { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 6; padding: 10px 24px 12px; border-radius: 24px; white-space: nowrap; font: 600 27px/1.2 var(--hand-draco); color: #fff2cf; background: rgba(12, 8, 24, .92); box-shadow: 0 0 0 2px #b98838; animation: ink .3s; pointer-events: none; }
+/* Зіставлення */
+.slots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; width: min(1120px, 100%); flex: none; } .slot { min-width: 0; min-height: 215px; padding: 14px 10px 12px; display: grid; justify-items: center; align-content: start; gap: 7px; text-align: center; border: 3px solid transparent; border-radius: 18px; color: #ffeecb; background: linear-gradient(rgba(46, 30, 72, .95), rgba(18, 11, 32, .96)) padding-box, linear-gradient(135deg, #f7dc98, #8a5414 45%, #ffdc86 62%, #6d3f0c) border-box; box-shadow: 0 10px 24px rgba(0, 0, 0, .5); transition: transform .2s; }
+.slot svg { width: 62px; height: 87px; } .slot .ink { fill: #6b6480; opacity: .35; transition: fill .8s, opacity .8s; } .slot.ok .ink { fill: var(--c); opacity: 1; filter: drop-shadow(0 0 5px var(--c)); } .slot b { font: 700 24px/1.05 var(--title); text-wrap: balance; } .desc { font-size: 17px; line-height: 1.2; color: #ffe0a0; animation: none; text-wrap: balance; } .slot.over { transform: scale(1.05); } .slot.glow { animation: glowing .7s infinite alternate; } .slot.no { animation: shake .4s; } .slot.free { filter: grayscale(.6); }
+.pool { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; width: min(1100px, 100%); margin: auto; } .clue { max-width: 330px; min-height: 58px; padding: 9px 20px 10px; border: 2px solid transparent; border-radius: 10px; font: 600 20px/1.2 var(--text); color: #3a230d; touch-action: none; text-wrap: balance; background: linear-gradient(180deg, #fbeecd, #dcbd83) padding-box, linear-gradient(135deg, #fff3cd, #a86f20 50%, #f4cf7d) border-box; box-shadow: 0 6px 14px rgba(0, 0, 0, .5); } .clue.held { box-shadow: 0 0 0 3px #ffd67a, 0 0 22px rgba(255, 190, 80, .8); } .clue.drag { position: relative; z-index: 9; } .clue.back { transition: transform .28s; } .clue.out { visibility: hidden; }
+/* Фінал */
+.shout.year .house-name, .shout.end .house-name { --h1: #d9891c; --h2: #7a3e06; color: #ffe7a6; text-align: center; } .shout.end .house-name { font-size: clamp(48px, 10.5vw, 132px); } .beat { animation: beat .9s !important; } .shout.end { gap: 18px; } .tally { font-size: 22px; color: #ffdc94; }
+#room-ui.low { padding-top: 60px; } .long .letter { gap: 12px; padding-block: 44px 34px; }
+.keeper { width: min(680px, 100%); padding: 50px clamp(34px, 7vw, 70px) 42px; display: grid; gap: 14px; animation: appear .8s both; } .keeper h2 { font: 700 36px/1.1 var(--title); } .keeper p { font: 24px/1.5 var(--text); } .keeper .btn { justify-self: end; }
+.hush #bar, .hush #back { opacity: 0; pointer-events: none; transition: opacity 1s; } .hush #bar button { pointer-events: none; }
+#room-ui.dark { justify-content: flex-start; padding-top: 5vh; gap: 12px; } .line { font: 600 clamp(27px, 4.4vw, 46px)/1.2 var(--title); color: #ffdca0; text-align: center; text-wrap: balance; text-shadow: 0 0 26px rgba(255, 140, 40, .7); opacity: 0; animation: ink 1.8s forwards; } .gone2 { opacity: 0; transition: opacity .8s; }
+#room-ui.last { justify-content: center; gap: 26px; padding: 20px 16px; } .last .line { font-size: clamp(22px, 3.2vw, 34px); padding: 8px 22px; border-radius: 26px; background: rgba(4, 2, 6, .6); } .mark { width: min(330px, 48vh, 74vw); padding: 0; border-radius: 50%; animation: pulseMark 2s infinite alternate ease-in-out; } .mark .wax { width: 100%; } .wax .big { font: 700 108px/1 var(--title); } .mark.broken { animation: none; transform: scale(2.4); opacity: 0; transition: transform 1.5s ease-in, opacity 1.5s ease-in; filter: brightness(3) saturate(.4); }
+.alive .tick { animation: run 60s infinite steps(60); }
+
 #fade { position: absolute; inset: 0; z-index: 4; background: #05040c; opacity: 0; pointer-events: none; transition: opacity .45s; }
 #fade.on { opacity: 1; }
 #flash { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 45%, #fff, #ffe9b4 35%, #ffb84a 75%, #d9791c); }
@@ -315,6 +336,9 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
 .short .spell { padding: 16px 34px; gap: 8px; } .short .spell .lead { font-size: 20px; }
 .short .side { gap: 7px; } .short .lives i { width: 14px; height: 26px; } .short .head .btn { padding: 4px 12px; font-size: 15px; } .short .head .price { font-size: 17px; margin-left: 6px; }
 .short #room-ui.arena { padding-top: 6px; } .short .arena .head { padding: 3px 8px 3px 14px; } .short .pips i { width: 24px; height: 13px; } .short .meter { gap: 3px; } .short .track { height: 10px; }
+.short #room-ui.brewing { flex-direction: row; align-items: center; gap: 10px; } .short .brewing .head { width: 190px; margin: 40px 0 0; padding: 6px 8px; grid-template-columns: 1fr; justify-items: center; gap: 5px; } .short .brewing .side { flex-direction: row; } .short .goals { gap: 9px; } .short .goal { flex-direction: column; gap: 1px; } .short .goal svg { width: 28px; height: 28px; } .short .goal b { font-size: 15px; } .short .moves b { font-size: 24px; } .short .moves span { font-size: 11px; } .short .flask { width: 50px; height: 64px; right: 10px; bottom: 8px; } .short .whisper { font-size: 19px; bottom: 10px; }
+.short .slot { min-height: 104px; padding: 5px; gap: 2px; } .short .slot svg { width: 25px; height: 35px; } .short .slot b { font-size: 14px; } .short .desc { font-size: 11px; } .short .slots { gap: 7px; } .short .clue { min-height: 48px; font-size: 11.5px; padding: 2px 7px; max-width: 136px; } .short .pool { gap: 6px; } .short .clue.out { display: none; }
+.short .keeper { padding: 22px 40px; gap: 6px; } .short .keeper p { font-size: 17px; line-height: 1.3; } .short .keeper h2 { font-size: 24px; } .short .long .letter, .short .long.low .letter { padding-block: 16px 12px; gap: 2px; } .short .long .hermione { font-size: 16px; line-height: 1.3; } .short .long .draco { font-size: 21px; } .short #room-ui.low { padding-top: 0; } .short .shout .say { font-size: 17px; padding: 5px 16px; }
 .short .word { min-height: 48px; font-size: 19px; padding: 2px 6px; } .short .fix { font-size: 15px; } .short .words { gap: 0; }
 .short #room-ui.swipe { gap: 6px; } .short .swipe .help { display: none; } .short .card { min-height: 132px; padding: 24px 50px 18px; } .short .claim { font-size: 21px; } .short .stamp { top: 6px; font-size: 18px; } .short .choice { min-height: 48px; font-size: 20px; }
 .short .chip { min-height: 48px; padding: 3px 11px; font-size: 15px; } .short .tray { gap: 6px; min-height: 48px; } .short #room-ui.sorting-game { gap: 5px; padding-top: 6px; } .short .in-room #clock { display: none; } .short .chip:nth-child(n+6) { display: none; } .short .head { padding: 3px 12px; } .short .head .say { font-size: 16px; } .short .flags { min-height: 112px; gap: 8px; } .short .flag { padding: 8px 3px 24px; } .short .flag b { font-size: 16px; } .short .roll-call { margin-top: 4px; gap: 2px; } .short .roll-call span { font-size: 11px; padding: 1px 6px 2px; }
@@ -341,6 +365,9 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
   .letter { padding: 40px 34px 32px; } .hermione { font-size: 21px; } .draco { font-size: 29px; } .sealed { padding: 32px 30px; } .sealed h2 { font-size: 26px; }
   #room-ui.sorting-game { padding-top: 0; gap: 8px; } .head { width: calc(100% - 58px); margin-left: 58px; padding: 6px 10px; gap: 8px; } .head .say { font-size: 15px; } .head .small { font-size: 12px; } .head .btn { padding: 4px 10px; font-size: 15px; } .head .price { display: flex; margin: 0; font-size: 17px; justify-content: center; }
   .chip:nth-child(n+5) { display: none; }
+  .brewing .head { grid-template-columns: auto 1fr auto; } .goals { gap: 7px; } .goal { flex-direction: column; gap: 1px; } .goal svg { width: 29px; height: 29px; } .goal b { font-size: 15px; } .moves b { font-size: 26px; } .moves span { font-size: 11px; } .flask { width: 50px; height: 66px; right: 8px; bottom: 6px; } .whisper { font-size: 18px; bottom: 16px; }
+  .slots { grid-auto-flow: row; gap: 6px; } .slot { min-height: 52px; padding: 3px 10px; grid-template-columns: 26px auto 1fr; align-items: center; align-content: center; justify-items: start; text-align: left; border-width: 2px; border-radius: 12px; } .slot svg { width: 24px; height: 34px; } .slot b { font-size: 16px; } .desc { font-size: 12.5px; } .pool { gap: 6px; } .clue { min-height: 48px; padding: 2px 6px; font-size: 12px; line-height: 1.12; max-width: 114px; } .clue.out { display: none; }
+  .keeper { padding: 40px 34px 30px; } .keeper p { font-size: 19px; } .keeper h2 { font-size: 28px; } .tally { font-size: 17px; }
   #room-ui.arena { padding-top: 0; } .arena .head { grid-template-columns: 1fr auto; padding: 6px 8px 7px 12px; } .arena .meter { grid-column: 1; } .arena .side { grid-row: 1 / 3; grid-column: 2; } .pips { gap: 4px; justify-content: flex-start; } .pips i { width: 25px; height: 14px; }
   .side { flex-direction: column; gap: 4px; } .lives i { width: 14px; height: 26px; } .word { font-size: 20px; min-height: 48px; padding: 2px 5px; } .fix { font-size: 17px; } .claim { font-size: 25px; } .card { padding: 44px 34px 34px; min-height: 230px; } .choices { gap: 12px; } .choice { min-width: 140px; font-size: 22px; } .swipe .help { font-size: 14px; }
   .tray { gap: 6px; } .chip { min-height: 48px; padding: 3px 10px; font-size: 15px; } .flags { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; min-height: 250px; } .flag { padding: 9px 4px 26px; } .flag b { font-size: 18px; } .roll-call { margin-top: 5px; gap: 3px; } .roll-call span { font-size: 12.5px; padding: 2px 8px 3px; }
@@ -349,6 +376,7 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
   .head .small { min-height: 3.9em; }
 }
 @media (orientation: portrait) and (min-width: 601px) {
+  .slot { padding-inline: 5px; min-height: 230px; } .slot b { font-size: 20px; } .desc { font-size: 15.5px; } .slots { gap: 9px; } .goals { gap: 14px; }
   .flags { max-height: 460px; } .flag b { font-size: 22px; } .roll-call span { font-size: 15.5px; padding: 5px 7px 6px; } .head .say { font-size: 21px; }
 }
 @media (orientation: portrait) {
@@ -367,6 +395,10 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
 @keyframes slam { from { opacity: 0; transform: scale(3.2); } }
 @keyframes glowing { from { filter: brightness(1.1); } to { filter: brightness(1.75); } }
 @keyframes yes { 40% { transform: scale(1.06); filter: brightness(1.6); } }
+@keyframes tip { to { transform: scale(1.22); filter: drop-shadow(0 0 12px #fff0a0); } }
+@keyframes beat { 25% { transform: scale(1.07); filter: brightness(1.5); } }
+@keyframes pulseMark { from { filter: drop-shadow(0 0 14px rgba(255, 120, 40, .45)); } to { filter: drop-shadow(0 0 44px rgba(255, 160, 60, .95)); transform: scale(1.03); } }
+@keyframes run { to { transform: rotate(360deg); } }
 @keyframes burn { from { transform: scale(.92, .9) rotate(-3deg); } to { transform: scale(1.05, 1.08) rotate(3deg); } }
 @keyframes cell { from { background: rgba(255, 200, 90, .18); } to { background: rgba(255, 200, 90, .65); } }
 @keyframes rise { from { opacity: 0; transform: translateY(34px) scale(.94); } }
@@ -376,5 +408,5 @@ html:not(.gl) #screen-room { background: radial-gradient(ellipse at 50% 20%, #3a
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .step.walk { opacity: .9; }
-  .letter p span, .late { opacity: 1; }
+  .letter p span, .late, .line { opacity: 1; }
 }

@@ -563,6 +563,112 @@ function Rooms(K) {
     };
   }
 
+  /* ================= Підземелля ================= */
+  var ironM = K.rich(new T.MeshStandardMaterial({ roughness: 0.55, metalness: 0.5, side: T.DoubleSide }), 'iron'), potG = (function () { var p = [], i; for (i = 0; i <= 22; i++) { var a = i / 22; p.push(new T.Vector2(Math.sin(0.2 + a * 2.35) * 1 + (a > 0.93 ? 0.16 : 0), a * 1.5)); } return new T.LatheGeometry(p, 48); })();
+  function brewMat(live) { var m = K.rich(new T.MeshBasicMaterial({ toneMapped: false, fog: false }), 'brew', live); return m; }
+  function dungeon() {
+    var scene = new T.Scene(), kit = Kit(scene), i, j, a, s, z;
+    scene.background = new T.Color(0x060a0c); scene.fog = new T.FogExp2(0x0b1816, 0.034);
+    scene.add(new T.HemisphereLight(0x8898b0, 0x2a2018, 0.6));
+    var key = new T.SpotLight(0xffd2a0, 230, 32, 0.75, 0.8, 1.6); key.position.set(-4, 9, 9); key.target.position.set(0, 0.6, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 2; key.shadow.camera.far = 32; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; scene.add(key, key.target);
+    var glowL = new T.PointLight(0x5dffa6, 20, 11, 1.7); glowL.position.set(0, 3, -1.4); var sideL = [[-6.4, 3.4, -4, 0xffa050], [6.4, 3.4, -4, 0x9a6bff], [0, 4, -11, 0x5dffb0]].map(function (p) { var l = new T.PointLight(p[3], 20, 12, 1.6); l.position.set(p[0], p[1], p[2]); scene.add(l); return l; }); scene.add(glowL);
+    var floor = new T.Mesh(new T.PlaneGeometry(24, 40), pave); floor.rotation.x = -PI / 2; floor.position.z = -5; floor.receiveShadow = true; scene.add(floor);
+    [-1, 1].forEach(function (s) { kit.part(G.box, wall, s * 8.4, 3.5, -5, 1, 7, 34, '#66706c'); for (i = 0; i < 6; i++) { z = 6 - i * 4; kit.part(G.cyl, wall, s * 5.6, 2.3, z, 0.5, 4.6, 0.5, '#7f8a84'); kit.part(G.cyl, wall, s * 5.6, 0.25, z, 0.75, 0.5, 0.75, '#6d7772'); kit.part(G.cyl, wall, s * 5.6, 4.6, z, 0.75, 0.4, 0.75, '#8d9891'); } });
+    kit.part(G.box, wall, 0, 4, -16, 18, 8, 1, '#5c6662'); kit.part(G.box, wall, 0, 8.2, -5, 18, 0.6, 34, '#4c5552');
+    for (i = 0; i < 6; i++) { z = 6 - i * 4; [[0, 5.6, 2.9], [-7, 1.5, 1.6], [7, 1.5, 1.6]].forEach(function (r) { var m = new T.Mesh(G.arch, wall); m.scale.set(r[1], r[2], 10); m.position.set(r[0], 4.7, z); scene.add(m); }); }
+    // Полиці з банками
+    var JAR = ['#4fe39a', '#a16bff', '#ffb24a', '#58c7ff', '#ff6d7f', '#d6e36a'];
+    [-1, 1].forEach(function (s) { for (i = 0; i < 4; i++) { kit.part(G.box, wood, s * 7.55, 0.9 + i * 1.05, -4, 0.8, 0.1, 15, '#4a2d18'); for (j = 0; j < 26; j++) { var jz = 3 - j * 0.56 + between(-0.08, 0.08), h = between(0.32, 0.66), r = between(0.12, 0.2); if (rnd() < 0.14) continue; kit.part(G.cyl, rnd() < 0.4 ? lit : K.plain, s * 7.5, 0.95 + i * 1.05 + h / 2, jz, r, h, r, JAR[Math.floor(rnd() * 6)]); kit.part(G.cyl, wood, s * 7.5, 0.99 + i * 1.05 + h, jz, r * 0.7, 0.09, r * 0.7, '#8a5c34'); } } });
+    for (i = 0; i < 3; i++) { kit.part(G.box, wood, 0, 2.2 + i * 1.3, -15.2, 11, 0.12, 0.8, '#4a2d18'); for (j = 0; j < 24; j++) { h = between(0.4, 0.85); kit.part(j % 3 ? G.cyl : G.ball, j % 4 ? K.plain : lit, -5.2 + j * 0.45, 2.27 + i * 1.3 + h / 2, -15.2, 0.16, h * (j % 3 ? 1 : 0.5), 0.16, JAR[(j + i) % 6]); } }
+    // Столи з котлами
+    [[-3.6, -3.4], [3.6, -3.4], [-3.6, -7.6], [3.6, -7.6]].forEach(function (t, n) { kit.part(G.box, wood, t[0], 0.95, t[1], 2.7, 0.14, 1.5, '#5f3a1e'); [-1.1, 1.1].forEach(function (x) { kit.part(G.box, wood, t[0] + x, 0.45, t[1], 0.16, 0.9, 1.2, '#432813'); }); kit.part(G.box, bookMat, t[0] + 0.85, 1.1, t[1] + 0.2, 0.55, 0.75, 0.15, INK[n], PI / 2, 0, 0.4); for (j = 0; j < 4; j++) kit.part(G.cyl, K.plain, t[0] - 1.05 + j * 0.2, 1.16, t[1] + 0.45, 0.06, between(0.2, 0.34), 0.06, JAR[(j + n) % 6]); });
+    var pots = [[0, 0.45, -1.6, 1.35], [-3.6, 1.02, -3.4, 0.46], [3.6, 1.02, -3.4, 0.46], [-3.6, 1.02, -7.6, 0.46], [3.6, 1.02, -7.6, 0.46]].map(function (p) { var m = new T.Mesh(potG, ironM); m.position.set(p[0], p[1], p[2]); m.scale.setScalar(p[3]); m.castShadow = m.receiveShadow = true; scene.add(m); var b = new T.Mesh(new T.CircleGeometry(0.86, 40), brewMat()); b.rotation.x = -PI / 2; b.position.set(p[0], p[1] + 1.34 * p[3], p[2]); b.scale.setScalar(p[3]); scene.add(b); return p; });
+    for (i = 0; i < 3; i++) { a = i / 3 * PI * 2 + 0.5; kit.part(G.cyl, K.oldGold, Math.cos(a) * 0.95, 0.4, -1.6 + Math.sin(a) * 0.95, 0.1, 0.8, 0.1); } for (i = 0; i < 9; i++) kit.part(G.cyl, wood, Math.cos(i * 0.7) * 0.5, 0.12, -1.6 + Math.sin(i * 0.7) * 0.5, 0.09, 1, 0.09, '#3a2010', PI / 2, 0, i * 0.7);
+    kit.finish();
+    var ember = K.sprite(0xff7a2a, 3.4, 0.6); ember.position.set(0, 0.25, -1.4); var aura = K.sprite(0x4dff9a, 6, 0.4); aura.position.set(0, 2.7, -1.8); scene.add(ember, aura);
+    var steam = []; for (i = 0; i < 26; i++) { var st = K.sprite(i % 5 ? 0x8affc0 : 0xffffff, 1, 0, i % 2 === 0); st.userData = { p: pots[i < 14 ? 0 : 1 + i % 4], o: rnd(), k: rnd() * 6 }; steam.push(st); scene.add(st); }
+    var spots = [], set = K.candles(26); for (i = 0; i < 12; i++) spots.push([(i % 2 ? 1 : -1) * 4.95, 3.1, 6 - Math.floor(i / 2) * 4, 0.36, 0]); for (i = 0; i < 14; i++) spots.push([between(-4, 4), between(4.6, 6.2), between(-12, 5), between(0.3, 0.5), rnd() * 6 + 0.1]); scene.add(set.wax, set.flames);
+    return {
+      scene: scene, chestAt: [0, 0, 3.4],
+      views: { note: [[0, 3.2, 10.4], [0, 2.7, -6], [0, 3.6, 12.6], [0, 2.9, -6]], task: [[0, 3.6, 8], [0, 0.95, -2], [0, 4, 9.6], [0, 0.4, -2]], board: [[0, 3.8, 9.4], [0, 2.4, -4], [0, 4.2, 11], [0, 2.4, -4]], chest: [[0, 3.5, 10.2], [0, 0.75, 3.2], [0, 3.8, 10.6], [0, 1.1, 3.2]] },
+      // Котел спалахує, коли туди летить інгредієнт
+      puff: function (n) { for (var q = 0; q < n; q++) K.spark(between(-0.9, 0.9), 2.4, -1.6 + between(-0.7, 0.7), between(-0.8, 0.8), between(1.4, 4), between(-0.3, 0.9), between(0.7, 1.6)); this.flash = 1; }, flash: 0,
+      update: function (dt, t, view) {
+        this.flash = Math.max(0, this.flash - dt * 1.4);
+        spots.forEach(function (c, j) { set.set(j, c[0], c[1] + (c[4] ? Math.sin(t * 0.7 + c[4]) * 0.12 : 0), c[2], c[3]); }); set.done();
+        glowL.intensity = 18 + 4 * Math.sin(t * 2.1) + this.flash * 60; aura.material.opacity = 0.34 + 0.07 * Math.sin(t * 1.7) + this.flash * 0.4; ember.material.opacity = 0.5 + 0.14 * Math.sin(t * 9) * Math.sin(t * 4); sideL.forEach(function (l, j) { l.intensity = 19 + 3 * Math.sin(t * 1.3 + j * 2); });
+        steam.forEach(function (s) { var d = s.userData, l = (t * 0.16 + d.o) % 1, k = d.p[3]; s.position.set(d.p[0] + Math.sin(l * 5 + d.k) * 0.5 * k, d.p[1] + 1.4 * k + l * 3 * Math.sqrt(k), d.p[2] + Math.cos(l * 4 + d.k) * 0.3 * k); s.scale.setScalar((0.6 + l * 2.2) * Math.sqrt(k)); s.material.opacity = Math.sin(l * PI) * 0.2; });
+        if (Math.random() < dt * 8) K.spark(between(-0.8, 0.8), 2.35, -1.6 + between(-0.6, 0.6), between(-0.1, 0.1), between(0.5, 1.2), 0, 1.4);
+      }
+    };
+  }
+
+  /* ================= Кімната на вимогу ================= */
+  function wish() {
+    var scene = new T.Scene(), kit = Kit(scene), i, j, a, s, P = K.turner, CY = 7.2, CZ2 = -13;
+    scene.background = new T.Color(0x07060f); scene.fog = new T.FogExp2(0x14102a, 0.018);
+    scene.add(new T.HemisphereLight(0x9a8ce0, 0x3a2412, 0.7));
+    var key = new T.SpotLight(0xffdca6, 330, 40, 0.65, 0.75, 1.6); key.position.set(-5, 13, 11); key.target.position.set(0, 1.5, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 3; key.shadow.camera.far = 40; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.04; scene.add(key, key.target);
+    var back = new T.PointLight(0xffb45a, 210, 34, 1.4), heartL = new T.PointLight(0xffb850, 26, 14, 1.6); back.position.set(0, CY, CZ2 + 4); heartL.position.set(0, 3.6, 1.8); scene.add(back, heartL);
+    var floor = new T.Mesh(new T.PlaneGeometry(50, 50), pave); floor.rotation.x = -PI / 2; floor.position.z = -6; floor.receiveShadow = true; scene.add(floor);
+    // Колони й склепіння
+    [-1, 1].forEach(function (s) { for (i = 0; i < 6; i++) { var z = 8 - i * 4.6; kit.part(G.cyl, wall, s * 11.5, 6, z, 0.8, 12, 0.8, '#7f7790'); kit.part(G.cyl, wall, s * 11.5, 0.4, z, 1.2, 0.8, 1.2, '#6b647a'); kit.part(G.cyl, K.oldGold, s * 11.5, 11.7, z, 1.1, 0.5, 1.1); } kit.part(G.box, wall, s * 15, 7, -6, 1, 14, 46, '#4a4458'); });
+    for (i = 0; i < 6; i++) { var rib = new T.Mesh(G.arch, wall); rib.scale.set(11.5, 6.5, 14); rib.position.set(0, 12, 8 - i * 4.6); scene.add(rib); }
+    kit.part(G.box, wall, 0, 9, CZ2 - 1.6, 32, 18, 1, '#3f3a50');
+    // Велетенський годинник
+    var glassM = new T.MeshBasicMaterial({ color: 0x8f6a34, fog: false }), face = new T.Mesh(new T.CircleGeometry(6, 96), glassM); face.position.set(0, CY, CZ2); scene.add(face);
+    [[6.1, 0.3], [5.35, 0.07], [3.7, 0.06], [1, 0.1]].forEach(function (r) { var m = new T.Mesh(new T.TorusGeometry(r[0], r[1], 14, 120), r[1] > 0.2 ? K.gold : K.oldGold); m.position.set(0, CY, CZ2 + 0.08); scene.add(m); });
+    for (i = 0; i < 60; i++) { a = i / 60 * PI * 2; var big = i % 5 === 0, r = big ? 5 : 5.55; kit.part(G.box, big ? K.gold : K.oldGold, Math.sin(a) * r, CY + Math.cos(a) * r, CZ2 + 0.14, big ? 0.22 : 0.07, big ? 0.9 : 0.24, 0.1, '#ffffff', 0, 0, -a); if (big) kit.part(G.box, K.oldGold, Math.sin(a) * 2.35, CY + Math.cos(a) * 2.35, CZ2 + 0.06, 0.07, 2.7, 0.06, '#ffffff', 0, 0, -a); }
+    function hand(len, w) { var g = new T.Group(), m = new T.Mesh(G.box, K.gold), t = new T.Mesh(G.cone, K.gold), c = new T.Mesh(G.ball, K.oldGold); m.scale.set(w, len, 0.12); m.position.y = len / 2 - 0.4; t.scale.set(w * 1.8, w * 5, 0.1); t.position.y = len - 0.4 + w * 2; c.scale.set(w * 1.6, w * 1.6, 0.12); c.position.y = len * 0.62; g.add(m, t, c); g.position.set(0, CY, CZ2 + 0.34); scene.add(g); return g; }
+    var hour = hand(3, 0.24), minute = hand(4.5, 0.16), hub = new T.Mesh(G.ball, K.gold); hub.scale.setScalar(0.36); hub.position.set(0, CY, CZ2 + 0.4); scene.add(hub);
+    // Шестерні
+    var gears = [[-8, 11.4, 1.9, 14], [8, 10.4, 2.4, 18], [-8.6, 4.2, 2.6, 20], [8.8, 3.8, 1.8, 14], [-5.9, 14, 1.2, 10], [6.2, 14.4, 1.4, 11]].map(function (q, n) { var g = new T.Group(), rim = new T.Mesh(new T.TorusGeometry(q[2] * 0.82, q[2] * 0.13, 8, 56), n % 2 ? K.gold : K.oldGold), sub = Kit(g); g.add(rim); for (i = 0; i < q[3]; i++) { a = i / q[3] * PI * 2; sub.part(G.box, n % 2 ? K.gold : K.oldGold, Math.cos(a) * q[2], Math.sin(a) * q[2], 0, q[2] * 0.22, q[2] * 0.17, 0.3, '#ffffff', 0, 0, a); } for (i = 0; i < 5; i++) { a = i / 5 * PI; sub.part(G.box, K.oldGold, 0, 0, 0, q[2] * 1.6, 0.13, 0.14, '#ffffff', 0, 0, a); } sub.finish(); g.position.set(q[0], q[1], CZ2 + 0.5); g.userData.v = (n % 2 ? 1 : -1) * 2.2 / q[2]; scene.add(g); return g; });
+    // Гори загублених речей
+    var COL = ['#6b3d1e', '#7a2a2a', '#2f4f6a', '#4c3a63', '#8a6a34', '#2f5a44', '#5a5560'];
+    [-1, 1].forEach(function (s) { for (i = 0; i < 230; i++) { var u = rnd(), x = s * (4.8 + Math.pow(rnd(), 0.8) * 6), z = 5 - rnd() * 15, top = Math.max(0.3, (Math.abs(x) - 4.4) * 0.62 + Math.sin(z * 0.9 + s) * 0.7), y = Math.pow(u, 0.7) * top, c = COL[Math.floor(rnd() * 7)], q = rnd(), e1 = between(-0.4, 0.4), e2 = rnd() * 3, e3 = between(-0.4, 0.4);
+      if (q < 0.34) kit.part(G.box, bookMat, x, y + 0.12, z, 0.5, 0.75, 0.16, INK[i % 10], PI / 2 + e1, e3, e2); else if (q < 0.56) { var sz = between(0.4, 1); kit.part(G.box, wood, x, y + sz * 0.3, z, sz, sz * 0.62, sz * 0.7, c, e1, e2, e3); kit.part(G.box, K.oldGold, x, y + sz * 0.62, z, sz * 1.03, 0.05, sz * 0.74, '#ffffff', e1, e2, e3); } else if (q < 0.68) kit.part(G.ball, K.gold, x, y + 0.2, z, 0.2, 0.26, 0.2); else if (q < 0.78) { kit.part(G.cyl, K.oldGold, x, y + 0.5, z, 0.05, 1.1, 0.05, '#ffffff', e1, 0, e3); kit.part(G.plate, K.gold, x, y + 1, z, 0.24, 0.1, 0.24); } else if (q < 0.9) { kit.part(G.box, K.gold, x, y + 0.6, z, 0.9, 1.15, 0.08, '#ffffff', e1 * 0.7, e2 * 0.3, e3); kit.part(G.box, K.plain, x, y + 0.6, z + 0.03, 0.74, 0.98, 0.09, c, e1 * 0.7, e2 * 0.3, e3); } else kit.part(G.ball, K.plain, x, y + 0.24, z, 0.36, 0.26, 0.36, c); } });
+    // П'єдестал
+    kit.part(G.cyl, wall, 0, 0.12, 0, 3.2, 0.24, 3.2, '#8d84a0'); kit.part(G.cyl, wall, 0, 0.36, 0, 2.6, 0.24, 2.6, '#a198b2'); kit.part(G.cyl, wall, 0, 0.8, 0, 0.75, 0.9, 0.75, '#b6adc4'); kit.part(G.cyl, K.gold, 0, 1.28, 0, 0.95, 0.1, 0.95); kit.part(G.cyl, K.oldGold, 0, 0.5, 0, 2.62, 0.05, 2.62);
+    kit.finish();
+    var halo = K.sprite(0xffae4a, 9, 0.34), faceGlow = K.sprite(0xffb450, 24, 0.3); halo.position.set(0, 3.5, -0.8); faceGlow.position.set(0, CY, CZ2 + 1); scene.add(halo, faceGlow);
+    var spots = [], set = K.candles(34); for (i = 0; i < 34; i++) spots.push([between(-9, 9), between(4.4, 11), between(-10, 5), between(0.35, 0.65), rnd() * 6]); spots.forEach(function (c) { if (Math.abs(c[0]) < 3.4) c[0] += c[0] < 0 ? -3.4 : 3.4; }); scene.add(set.wax, set.flames);
+    var gems = []; for (i = 0; i < 7; i++) { var g = new T.Mesh(K.shardGeo, K.shardMat); g.add(K.sprite(0xffa640, 1.1, 0.5)); g.visible = false; g.userData = { on: 0, t: 0 }; gems.push(g); scene.add(g); }
+    var done = 0, whole = 0, spin = 0.4, cx = 0, cy = 3.55, SC = 0.92;
+    return {
+      scene: scene, chestAt: [0, 0, 5],
+      views: { note: [[0, 4.4, 13.6], [0, 5, -8], [0, 5, 17], [0, 5.6, -8]], task: [[0, 4.2, 11.4], [0, 2, -2], [0, 4.8, 13.4], [0, 1.4, -2]], board: [[0, 4.6, 13], [0, 4.4, -8], [0, 5, 16.4], [0, 4.6, -8]], turner: [[0, 3.9, 9.4], [0, 3.3, -2], [0, 4.2, 12], [0, 3.2, -2]] },
+      enter: function () { scene.add(P.group); done = whole = 0; gems.forEach(function (g) { g.visible = false; g.userData.on = 0; }); minute.rotation.z = 0.105; hour.rotation.z = 0.02; glassM.color.setHex(0x8f6a34); },
+      // Уламки стають довкола часоворота
+      gems: function (n, now) { gems.forEach(function (g, k) { var d = g.userData; if (k < n && !d.on) { d.on = 1; d.t = now ? 9 : 0; } }); },
+      finish: function () { done = 0.001; },
+      update: function (dt, t, view, cam) {
+        spots.forEach(function (c, j) { set.set(j, c[0], c[1] + Math.sin(t * 0.7 + c[4]) * 0.14, c[2], c[3]); }); set.done();
+        if (done) { done += dt; whole = ease(done / 2.2); var k = ease((done - 0.8) / 1.8); minute.rotation.z = 0.105 * (1 - k); hour.rotation.z = 0.02 * (1 - k); glassM.color.setRGB(0.56 + 0.5 * k, 0.41 + 0.36 * k, 0.2 + 0.2 * k); for (var n = 0; n < 6 && done < 4; n++) { var a1 = rnd() * 6.28; K.spark(Math.cos(a1) * 1.6, cy + Math.sin(a1) * 1.6, 0, Math.cos(a1) * between(1, 5), Math.sin(a1) * between(1, 5), between(0, 3), between(0.6, 1.5)); } }
+        else minute.rotation.z = 0.105 + (t % 1 < 0.12 ? Math.sin(t * 60) * 0.006 : 0);
+        gears.forEach(function (g) { g.rotation.z += g.userData.v * dt * (done ? 0.7 * whole : 0) + (done ? 0 : Math.sin(t * 21) * 0.0009); });
+        spin += ((done ? 0.5 + 9 * whole : 0.45) - spin) * Math.min(1, dt * 2); P.a.rotation.y += dt * spin; P.b.rotation.x += dt * spin * 0.8; P.a.rotation.z = Math.sin(t * 0.5) * 0.1; P.heart.rotation.x = Math.sin(t * 0.4) * 0.25;
+        P.group.visible = true; P.group.position.set(cx, cy + Math.sin(t * 0.9) * 0.08, 0); P.group.scale.setScalar(SC); P.core.material.opacity = 0.5 + 0.1 * Math.sin(t * 3) + whole * 0.4; halo.material.opacity = 0.3 + 0.05 * Math.sin(t * 2) + whole * 0.32; halo.scale.setScalar(9 + whole * 7); heartL.intensity = 26 + whole * 50; back.intensity = 200 + 20 * Math.sin(t * 3) + whole * 120; faceGlow.material.opacity = 0.28 + whole * 0.16;
+        gems.forEach(function (g, k) { var d = g.userData; g.visible = !!d.on; if (!d.on) return; d.t += dt; var f = ease(d.t / 1.1), a = PI / 2 - k / 7 * PI * 2 + t * 0.12, r = (2.25 - whole * 0.55) * SC; g.position.set(cx + Math.cos(a) * r + (1 - f) * (k % 2 ? 5 : -5), cy + Math.sin(a) * r + (1 - f) * 5, (1 - f) * 4); g.rotation.set((1 - f) * 9, (1 - f) * 7 + Math.sin(t + k) * 0.25, a - PI / 2); g.scale.setScalar(1 + 0.7 * (1 - f)); if (f < 1 && f > 0) K.spark(g.position.x, g.position.y, g.position.z, between(-0.5, 0.5), between(-0.5, 0.5), 0, 0.7); });
+        if (Math.random() < dt * 10) K.spark(between(-1.6, 1.6), cy + between(-1.6, 1.4), 0.4, 0, 0.4, 0, 1.6);
+      }
+    };
+  }
+
+  /* ================= Темрява й одна свічка ================= */
+  function dark() {
+    var scene = new T.Scene(), i; scene.background = new T.Color(0x020103);
+    var cloth = new T.Mesh(new T.PlaneGeometry(24, 14, 90, 60), new T.MeshStandardMaterial({ color: 0x3a0d18, roughness: 0.95 })), p = cloth.geometry.attributes.position; for (i = 0; i < p.count; i++) p.setZ(i, (K.ridge(p.getX(i) * 0.35 + 2, 0.4, p.getY(i) * 0.5) - 0.5) * 0.5 * Math.min(1, Math.hypot(p.getX(i), p.getY(i)) / 2.4)); cloth.geometry.computeVertexNormals(); cloth.rotation.x = -PI / 2; cloth.receiveShadow = true; scene.add(cloth);
+    var wax = new T.MeshStandardMaterial({ color: 0xf6e6c4, roughness: 0.5, emissive: 0xffb070, emissiveIntensity: 0.12 }); function add(g, m, x, y, z, rx) { var q = new T.Mesh(g, m); q.position.set(x, y, z); q.rotation.x = rx || 0; q.castShadow = true; q.receiveShadow = true; scene.add(q); return q; }
+    add(new T.CylinderGeometry(0.34, 0.38, 1.9, 40), wax, 0, 1.15, 0); add(new T.TorusGeometry(0.31, 0.07, 12, 40), wax, 0, 2.1, 0, PI / 2); for (i = 0; i < 7; i++) { var l = between(0.3, 1.1); add(new T.CapsuleGeometry(0.06, l, 4, 10), wax, Math.cos(i * 0.95) * 0.35, 2.06 - l / 2, Math.sin(i * 0.95) * 0.35); }
+    add(new T.CylinderGeometry(1, 0.7, 0.2, 56), K.oldGold, 0, 0.14, 0); add(new T.TorusGeometry(1, 0.07, 12, 64), K.gold, 0, 0.24, 0, PI / 2); add(new T.TorusGeometry(0.26, 0.055, 10, 36), K.gold, 1.2, 0.26, 0, PI / 2);
+    var light = new T.PointLight(0xffa24a, 26, 16, 1.7); light.position.set(0, 2.75, 0.25); light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -0.002; var front = new T.PointLight(0xffc890, 7, 12, 1.6); front.position.set(1.6, 2.6, 3.4); scene.add(light, front, new T.HemisphereLight(0x55407a, 0x120608, 0.35));
+    var set = K.candles(1, 3.2); scene.add(set.flames); var glow = K.sprite(0xff9a3c, 6, 0.4); glow.position.set(0, 2.6, -0.2); scene.add(glow); var burst = 0;
+    return {
+      scene: scene, chestAt: [0, 0, 0], views: { note: [[0, 3.1, 7.4], [0, 3.05, 0], [0, 3.4, 9.6], [0, 3.6, 0]] }, burst: function () { burst = 2.6; },
+      update: function (dt, t) { set.set(0, 0, 1.75, 0, 0.8); set.done(); light.intensity = 25 + 3 * Math.sin(t * 8) * Math.sin(t * 3.3) + burst * 60; glow.material.opacity = 0.36 + 0.04 * Math.sin(t * 7) + burst * 0.2; if (burst > 0) { burst = Math.max(0, burst - dt); for (var n = 0; n < 9; n++) { var a = rnd() * 6.283, s = between(1, 6); K.spark(Math.cos(a) * 0.4, 3 + Math.sin(a) * 0.4, 0.8, Math.cos(a) * s, Math.sin(a) * s + 1, between(0, 3), between(0.7, 1.8)); } } }
+    };
+  }
+
   /* ================= Скриня ================= */
   function chest() {
     var group = new T.Group(), body = new T.Group(), lid = new T.Group(), kb = Kit(body), kl = Kit(lid), i, s;
@@ -595,9 +701,18 @@ function Rooms(K) {
       hide: function () { st = 'hidden'; gem.visible = false; },
       shake: function () { if (st === 'idle' || st === 'drop') { st = 'locked'; since = 0; } },
       open: function (cb) { st = 'open'; since = 0; done = cb; },
+      // Уламок без скрині: з'являється в повітрі й летить у панель
+      gift: function (at, cb) { st = 'gift'; since = 0; done = cb; group.position.set(at[0], at[1], at[2]); },
       // slot: точка на екрані (-1..1), куди летить уламок
       update: function (dt, t, cam, slot) {
-        since += dt; group.visible = st !== 'hidden'; if (!group.visible) return;
+        since += dt; group.visible = st !== 'hidden' && st !== 'gift';
+        if (st === 'gift') {
+          var gu = ease(since / 1.2), gf = clamp((since - 2.4) / 1, 0, 1); gem.visible = gf < 1; from.set(group.position.x, group.position.y + gu * 0.5, group.position.z);
+          v.set(slot.x, slot.y, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(4.5).add(cam.position); gem.position.copy(from).lerp(v, gf * gf * (3 - 2 * gf)); gem.rotation.set(0.2, t * 2.4, 0.15); gem.scale.setScalar((0.2 + gu * 2.4) * (1 - 0.78 * gf));
+          for (var m = 0; m < 4; m++) { var ga = rnd() * 6.283; K.spark(gem.position.x, gem.position.y, gem.position.z, Math.cos(ga) * 1.4, Math.sin(ga) * 1.4, between(-0.4, 0.8), 0.9); }
+          if (gf >= 1) { st = 'hidden'; if (done) { var gc = done; done = null; gc(); } } return;
+        }
+        if (!group.visible) return;
         var o = st === 'open' ? clamp((since - 0.55) / 1.3, 0, 1) : st === 'opened' ? 1 : 0, y = 0;
         if (st === 'drop') { var f = clamp(since / 0.75, 0, 1); y = (1 - f * f) * 7 + (f >= 1 ? Math.abs(Math.sin((since - 0.75) * 9)) * 0.3 * Math.exp(-(since - 0.75) * 6) : 0); if (since > 1.6) st = 'idle'; }
         group.position.y = y;
@@ -620,5 +735,5 @@ function Rooms(K) {
       }
     };
   }
-  return { hall: hall, library: library, tower: tower, pitch: pitch, forest: forest, chest: chest };
+  return { hall: hall, library: library, tower: tower, pitch: pitch, forest: forest, dungeon: dungeon, wish: wish, dark: dark, chest: chest };
 }
