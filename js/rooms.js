@@ -32,7 +32,7 @@ function Rooms(K) {
   function hall() {
     var scene = new T.Scene(), kit = Kit(scene), i, s, z;
     scene.fog = new T.FogExp2(0x141029, 0.016);
-    var sky = new T.Mesh(new T.SphereGeometry(400, 24, 16), K.skyFull); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky);
+    var sky = new T.Mesh(new T.SphereGeometry(400, 24, 16), K.skySharp); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky);
 
     scene.add(new T.HemisphereLight(0x8a90d8, 0x3a2212, 0.85));
     var key = new T.SpotLight(0xffdcae, 420, 46, 0.62, 0.7, 1.6); key.position.set(-5, 14, 14); key.target.position.set(0, 1.4, 1); key.castShadow = true;
@@ -112,7 +112,7 @@ function Rooms(K) {
 
     var houseTo = null, mix = 0, joy = 0;
     return {
-      scene: scene, fov: 44,
+      scene: scene, sky: sky,
       views: {
         note: [[0, 4.2, 14.5], [0, 5, -10], [0, 5, 17], [0, 5.6, -10]],
         hat: [[0, 3, 11.2], [0, 0.95, 2.4], [0, 3.4, 11.6], [0, 1.3, 2.4]],
@@ -332,7 +332,7 @@ function Rooms(K) {
   function pitch() {
     var scene = new T.Scene(), kit = Kit(scene), i, j, s, a;
     scene.fog = new T.FogExp2(0x1a2450, 0.0055);
-    var sky = new T.Mesh(new T.SphereGeometry(400, 24, 16), K.skyFull); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky);
+    var sky = new T.Mesh(new T.SphereGeometry(400, 24, 16), K.skySharp); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky);
     scene.add(new T.HemisphereLight(0x93a6ee, 0x26301f, 1.15));
     var moon = new T.DirectionalLight(0xc3d2ff, 2.1); moon.position.set(-34, 46, -12); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.bias = -0.0008; moon.shadow.normalBias = 0.1;
     (function (c) { c.left = -46; c.right = 46; c.top = 52; c.bottom = -52; c.near = 1; c.far = 150; })(moon.shadow.camera); scene.add(moon);
@@ -374,7 +374,7 @@ function Rooms(K) {
 
     /* Погоня: три доріжки, дві висоти. Перешкоди летять назустріч, кільця наближають до снича. */
     var X0 = 400, LX = [-3.2, 0, 3.2], LY = [1.7, 4.7], run = new T.Group(), scroll = { value: 0 }, g = null, cam0 = null, shake = 0; run.position.x = X0; run.visible = false; scene.add(run);
-    var L = [{ v: 31, step: 0.9, ring: 6.2, hit: 11, pull: 0.8, move: 0.15, mix: 0.35 }, { v: 41, step: 0.7, ring: 5.6, hit: 13, pull: 0.5, move: 0.45, mix: 0.6 }, { v: 50, step: 0.57, ring: 5.2, hit: 15, pull: 0.3, move: 0.65, mix: 0.8 }];
+    var L = [{ v: 29, step: 1, ring: 6.2, hit: 11, pull: 0.8, move: 0.15, mix: 0.35 }, { v: 41, step: 0.7, ring: 5.6, hit: 13, pull: 0.5, move: 0.45, mix: 0.6 }, { v: 50, step: 0.57, ring: 5.2, hit: 15, pull: 0.3, move: 0.65, mix: 0.8 }];
     var track = new T.Mesh(new T.PlaneGeometry(150, 330), K.rich(new T.MeshStandardMaterial({ roughness: 1 }), 'run', scroll)); track.rotation.x = -PI / 2; track.position.z = -140; run.add(track);
     // Замок попереду, до якого летимо
     var ck = Kit(run); for (i = 0; i < 13; i++) { var bx = -42 + i * 7, bh = 22 + (i * 5 % 4) * 7 + (i === 6 ? 24 : 0), br = 3 + (i % 3) * 0.7; ck.part(G.cyl, wall, bx, bh / 2, -215 - (i % 2) * 8, br, bh, br, '#6a6f92'); ck.part(G.cone, K.plain, bx, bh + br * 1.9, -215 - (i % 2) * 8, br * 1.3, br * 3.8, br * 1.3, '#28304e'); for (j = 0; j < 5; j++) ck.part(G.box, lit, bx + (j % 2 ? 1.1 : -1), 6 + j * bh / 6, -215 - (i % 2) * 8 + br + 0.1, 0.9, 2, 0.1, '#ffc060'); } ck.finish();
@@ -416,19 +416,26 @@ function Rooms(K) {
     }
     var game = {
       // cb: tick(секунди, відстань 0..1), ring(), hit(), won(), late()
-      start: function (round, time, gap, cb) { things.forEach(drop); things = []; g = { l: L[round], round: round, lane: 1, row: 0, x: 0, y: LY[0], time: time, gap: gap, cb: cb, next: 0.2, way: [1, 0], waves: [], slow: 0, stun: 0, on: true, end: 0, at: -128 }; capeM.color.set(HOUSE[State.data.faculty] || 0x5a3a86); run.visible = rider.visible = snitch.visible = true; },
+      start: function (round, time, gap, cb) { things.forEach(drop); things = []; g = { l: L[round], round: round, x: 0, y: LY[0], tx: 0, ty: LY[0], held: false, wait: true, time: time, gap: gap, cb: cb, next: 0.2, way: [1, 0], waves: [], slow: 0, stun: 0, on: true, end: 0, at: -128 }; capeM.color.set(HOUSE[State.data.faculty] || 0x5a3a86); run.visible = rider.visible = snitch.visible = true; },
       stop: function () { g = null; run.visible = rider.visible = snitch.visible = false; things.forEach(drop); things = []; },
       slow: function (s) { if (g) g.slow = s; },
-      steer: function (dx, dy) { if (!g || !g.on) return; g.lane = clamp(g.lane + dx, 0, 2); g.row = clamp(g.row + dy, 0, 1); },
-      go: function (lane, row) { if (!g || !g.on) return; g.lane = clamp(lane, 0, 2); g.row = clamp(row, 0, 1); },
-      state: function () { return g && { on: g.on, lane: g.lane, row: g.row, gap: g.gap, time: g.time, things: things.filter(function (t) { return !t.done; }).map(function (t) { return [t.kind, t.x, t.y, t.z, t.to]; }), v: g.l.v }; }
+      // Рух пальця в одиницях сцени: мітла повторює його один до одного
+      drag: function (dx, dy) { if (!g || !g.on) return; g.wait = false; g.tx = clamp(g.tx + dx, -4, 4); g.ty = clamp(g.ty + dy, 1.3, 5.3); },
+      hold: function (on) { if (!g) return; g.held = on; if (on) { g.wait = false; g.tx = g.x; g.ty = g.y; } },
+      steer: function (dx, dy) { if (g) this.go(near(g.tx, LX) + dx, near(g.ty, LY) + dy); },
+      go: function (lane, row) { if (!g || !g.on) return; g.wait = false; g.tx = LX[clamp(lane, 0, 2)]; g.ty = LY[clamp(row, 0, 1)]; },
+      state: function () { return g && { on: g.on, wait: g.wait, x: g.x, y: g.y, lane: near(g.tx, LX), row: near(g.ty, LY), gap: g.gap, time: g.time, things: things.filter(function (t) { return !t.done; }).map(function (t) { return [t.kind, t.x, t.y, t.z, t.to]; }), v: g.l.v }; }
     };
+    var still, hid = false;
+    function near(v, list) { var b = 0; list.forEach(function (q, k) { if (Math.abs(q - v) < Math.abs(list[b] - v)) b = k; }); return b; }
     function chase(dt, t) {
-      var slow = g.slow > 0 ? 0.55 : 1, v = g.l.v * slow * (g.stun > 0 ? 0.45 : 1), live = g.on && !K.paused(); if (K.paused()) return;
+      shake = Math.max(0, shake - dt); if (shake > 0) { cam0.rotateZ(Math.sin(t * 55) * shake * 0.03); cam0.updateMatrixWorld(); }
+      var slow = g.slow > 0 ? 0.55 : 1, v = g.l.v * slow * (g.stun > 0 ? 0.45 : 1), live = g.on && !g.wait && !K.paused(); if (K.paused()) return;
       g.slow = Math.max(0, g.slow - dt); g.stun = Math.max(0, g.stun - dt); scroll.value += v * dt;
       side.forEach(function (s) { s.position.z += v * dt; if (s.position.z > 16) s.position.z -= 210; });
-      var ox = g.x; g.x += (LX[g.lane] - g.x) * (1 - Math.exp(-dt * 13)); g.y += (LY[g.row] - g.y) * (1 - Math.exp(-dt * 12));
-      rider.position.set(g.x, g.y + Math.sin(t * 5) * 0.06, 0); rider.rotation.set((g.y - LY[g.row]) * 0.16 + 0.05, (ox - g.x) * 0.9, clamp((ox - g.x) * 6, -0.65, 0.65) + (g.stun > 0 ? Math.sin(t * 40) * 0.3 : 0));
+      var ox = g.x, oy = g.y; if (!g.held) { g.tx += (LX[near(g.tx, LX)] - g.tx) * Math.min(1, dt * 3); g.ty += (LY[near(g.ty, LY)] - g.ty) * Math.min(1, dt * 3); }
+      g.x += (g.tx - g.x) * (1 - Math.exp(-dt * 26)); g.y += (g.ty - g.y) * (1 - Math.exp(-dt * 26)); var bank = clamp((ox - g.x) / Math.max(dt, 0.004) * 0.045, -0.7, 0.7); g.bank = (g.bank || 0) + (bank - (g.bank || 0)) * Math.min(1, dt * 12);
+      rider.position.set(g.x, g.y + Math.sin(t * 5) * 0.06, 0); rider.rotation.set(clamp((g.y - oy) / Math.max(dt, 0.004) * 0.03, -0.4, 0.4) + 0.05, g.bank * 0.35, g.bank + (g.stun > 0 ? Math.sin(t * 40) * 0.3 : 0));
       var p = capeG.attributes.position; for (var q = 0; q < p.count; q++) { var yy = -p.getY(q) / 1.9; p.setZ(q, Math.sin(yy * 6 - t * 13 + p.getX(q) * 2) * 0.17 * yy); } p.needsUpdate = true; capeG.computeVertexNormals();
       // Снич петляє попереду; що менша відстань, то він ближче
       var far = -7 - g.gap * 0.27, sx = Math.sin(t * 1.9) * 2.6 + Math.sin(t * 3.3) * 0.9, sy = 3.6 + Math.sin(t * 2.6) * 1.4; if (g.end > 0) { g.end += dt; var c = ease(g.end / 0.7); far = -7 * (1 - c) - 1.4 * c; sx = sx * (1 - c) + g.x * c; sy = sy * (1 - c) + (g.y + 0.7) * c; }
@@ -441,8 +448,8 @@ function Rooms(K) {
         var z0 = o.z; o.z += v * dt; if (o.to !== undefined && o.z > -62) o.x += (o.to - o.x) * Math.min(1, dt * 3.4 * slow); o.o.position.set(o.x, o.kind === 'pole' ? 0 : o.y, o.z); if (o.kind === 'ball') o.o.rotation.set(t * 5, t * 3, 0); if (o.kind === 'ring') { o.o.rotation.z = t; o.o.children[1].material.opacity = 0.5 + 0.15 * Math.sin(t * 6); }
         if (live && !o.done && z0 < 0.4 && o.z >= -0.4) {
           var dx = Math.abs(g.x - o.x), dy = Math.abs(g.y - o.y), n, a;
-          if (o.kind === 'ring') { if (dx < 1.6 && dy < 1.5) { o.done = true; g.gap = Math.max(0, g.gap - g.l.ring); for (n = 0; n < 22; n++) { a = n / 22 * 6.283; K.spark(X0 + o.x + Math.cos(a) * 1.1, o.y + Math.sin(a) * 1.1, 0, Math.cos(a) * 3, Math.sin(a) * 3, 3, 0.7); } drop(o); g.cb.ring(); return false; } }
-          else if (g.stun <= 0 && (o.kind === 'pole' ? dx < 1.75 : o.kind === 'beam' ? dy < 1.45 : dx < 1.75 && dy < 1.65)) { o.done = true; g.gap = Math.min(110, g.gap + g.l.hit); g.stun = 0.55; shake = 0.5; for (n = 0; n < 24; n++) K.spark(X0 + g.x, g.y, 0, between(-5, 5), between(-4, 5), between(-2, 4), 0.7); g.cb.hit(); }
+          if (o.kind === 'ring') { if (dx < 1.9 && dy < 1.75) { o.done = true; g.gap = Math.max(0, g.gap - g.l.ring); for (n = 0; n < 22; n++) { a = n / 22 * 6.283; K.spark(X0 + o.x + Math.cos(a) * 1.1, o.y + Math.sin(a) * 1.1, 0, Math.cos(a) * 3, Math.sin(a) * 3, 3, 0.7); } drop(o); g.cb.ring(); return false; } }
+          else if (g.stun <= 0 && (o.kind === 'pole' ? dx < 1.62 : o.kind === 'beam' ? dy < 1.52 : dx < 1.61 && dy < 1.52)) { o.done = true; g.gap = Math.min(110, g.gap + g.l.hit); g.stun = 0.55; shake = 0.5; for (n = 0; n < 24; n++) K.spark(X0 + g.x, g.y, 0, between(-5, 5), between(-4, 5), between(-2, 4), 0.7); g.cb.hit(); }
         }
         if (o.z > 14) { drop(o); return false; } return true;
       });
@@ -452,21 +459,21 @@ function Rooms(K) {
       else if (g.time <= 0) { g.on = false; g.cb.late(); }
     }
     return {
-      scene: scene, chestAt: [0, 0.05, 14], game: game,
+      scene: scene, chestAt: [0, 0.05, 14], game: game, sky: sky, direct: 'fly',
       viewAt: function (name, wide, t) {
         var tall = wide < 1;
-        if (name === 'fly') { var gx = g ? g.x : 0, gy = g ? g.y : 2; return [[X0 + gx * 0.62, 4.5 + gy * 0.35, tall ? 14 : 10.5], [X0 + gx * 0.4, 2.9 + gy * 0.3, -14]]; }
+        if (name === 'fly') { var gx = g ? g.x : 0, gy = g ? g.y : 2; return [[X0 + gx * 0.42, 5 + gy * 0.2, tall ? 14 : 10.8], [X0 + gx * 0.3, 3.2 + gy * 0.16, -14]]; }
         if (name === 'chest') return [[0, tall ? 3.9 : 3.6, tall ? 21.4 : 21], [0, tall ? 1.15 : 0.85, 14]];
         return [[0, 3.6, 24], [0, tall ? 10 : 8.6, -20]];
       },
       update: function (dt, t, view, cam, w, h) {
-        cam0 = cam; vw = w; vh = h;
+        cam0 = cam; vw = w; vh = h; var flying = view === 'fly' && !!g; if (still === undefined) still = scene.children.filter(function (c) { return c !== run && c !== sky && !c.isLight && !c.isPoints && !c.userData.keep; }); if (flying !== hid) { hid = flying; still.forEach(function (c) { c.visible = !flying; }); }
+        if (flying) { chase(dt, t); return; }
         warm.forEach(function (l, k) { l.intensity = 400 + 40 * Math.sin(t * (5 + k) + k); });
         cloths.forEach(function (m, k) { m.rotation.y = Math.sin(t * 0.7 + k) * 0.3; var p = m.geometry.attributes.position; for (var q = 0; q < p.count; q++) p.setZ(q, Math.sin(p.getX(q) * 6 - t * 5 + k) * 0.18 * (p.getX(q) + 0.5)); p.needsUpdate = true; });
         clouds.forEach(function (c) { c.position.x += c.userData.v * dt; if (c.position.x > 75) c.position.x = -75; });
         for (var n = 0; n < 2; n++) if (Math.random() < dt * 8) K.spark(between(-14, 14) + cam.position.x, between(-4, 7) + cam.position.y, cam.position.z - between(8, 20), between(-0.4, 0.4), -0.2, 0, 1.6);
         shake = Math.max(0, shake - dt); if (shake > 0) { cam.rotateZ(Math.sin(t * 55) * shake * 0.05); cam.rotateX(Math.sin(t * 43) * shake * 0.03); cam.updateMatrixWorld(); }
-        if (g && view === 'fly') chase(dt, t);
       }
     };
   }

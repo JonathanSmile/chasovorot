@@ -520,7 +520,7 @@ var Stage = (function () {
   var shared = {
     time: time, NOISE: NOISE, rich: rich, sprite: sprite, env: api.env, gold: gold, oldGold: oldGold, shardMat: shardMat, shardGeo: shards[0].geometry, prism: prismG,
     px: snowU.uPx, flameMaterial: flameMaterial, ridge: ridge, rnd: rnd, between: between, ease: ease, clamp: clamp,
-    turner: { group: turner, a: ringA, b: ringB, heart: heart, core: core }, skyFull: skyFull, candles: candleSet, spark: spark, paused: function () { return !document.getElementById('modal').hidden; }, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
+    turner: { group: turner, a: ringA, b: ringB, heart: heart, core: core }, skySharp: skySharp, candles: candleSet, spark: spark, paused: function () { return !document.getElementById('modal').hidden; }, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
   };
   var board = new Diorama(shared), rooms = new Rooms(shared), built = {}, room = null, chest = null, view = 'note', roomCam = new T.PerspectiveCamera(44, 1, 0.1, 600), rp = new T.Vector3(), ra = new T.Vector3(), slot = { x: 0, y: 0 };
 
@@ -638,8 +638,10 @@ var Stage = (function () {
     if (mode === 'room') {
       look.lerp(lookTo, Math.min(1, dt * 2.5)); aimRoom(dt); moveSparks(dt);
       room.update(dt, time.value, view, roomCam, W, H); chest.update(dt, time.value, roomCam, slot);
-      renderer.shadowMap.needsUpdate = true;
-      renderer.render(room.scene, roomCam);
+      // М'яка частина неба – у меншій текстурі. У погоні тіні не перемальовуємо.
+      if (room.sky) { renderer.setRenderTarget(softSky); renderer.render(softScene, roomCam); renderer.setRenderTarget(null); }
+      renderer.shadowMap.needsUpdate = room.direct !== view;
+      renderer.render(room.scene, roomCam); api.calls = renderer.info.render.calls;
       return;
     }
     moveWorld(dt * k, time.value);
@@ -650,12 +652,12 @@ var Stage = (function () {
 
   // Камера кімнати м'яко переїжджає між видами. Для вертикального екрана свої точки.
   function aimRoom(dt) {
-    var t = time.value, v = room.viewAt ? room.viewAt(view, W / H, t, W, H) : room.views[view] || room.views.note, o = !room.viewAt && W < H ? 2 : 0, p = v[o], a = v[o + 1], q = dt < 0 || room.steady === view ? 1 : 1 - Math.exp(-dt * 2.6);
+    var t = time.value, v = room.viewAt ? room.viewAt(view, W / H, t, W, H) : room.views[view] || room.views.note, o = !room.viewAt && W < H ? 2 : 0, p = v[o], a = v[o + 1], q = dt < 0 || room.steady === view ? 1 : 1 - Math.exp(-dt * (room.direct === view ? 14 : 2.6)), lk = room.direct === view ? 0 : 1;
     if (room.steady === view) { roomCam.position.set(p[0], p[1], p[2]); roomCam.lookAt(a[0], a[1], a[2]); roomCam.updateMatrixWorld(); rp.copy(roomCam.position); ra.set(a[0], a[1], a[2]); return; }
     rp.x += (p[0] - rp.x) * q; rp.y += (p[1] - rp.y) * q; rp.z += (p[2] - rp.z) * q;
     ra.x += (a[0] - ra.x) * q; ra.y += (a[1] - ra.y) * q; ra.z += (a[2] - ra.z) * q;
-    roomCam.position.set(rp.x + look.x * 0.45 + Math.sin(t * 0.23) * 0.12, rp.y - look.y * 0.2 + Math.sin(t * 0.31) * 0.06, rp.z);
-    roomCam.lookAt(ra.x + look.x * 0.2, ra.y, ra.z); roomCam.updateMatrixWorld();
+    roomCam.position.set(rp.x + lk * (look.x * 0.45 + Math.sin(t * 0.23) * 0.12), rp.y - lk * (look.y * 0.2 - Math.sin(t * 0.31) * 0.06), rp.z);
+    roomCam.lookAt(ra.x + lk * look.x * 0.2, ra.y, ra.z); roomCam.updateMatrixWorld();
   }
 
   function size() {
