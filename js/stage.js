@@ -522,7 +522,7 @@ var Stage = (function () {
     px: snowU.uPx, flameMaterial: flameMaterial, ridge: ridge, rnd: rnd, between: between, ease: ease, clamp: clamp,
     turner: { group: turner, a: ringA, b: ringB, heart: heart, core: core }, skySharp: skySharp, candles: candleSet, spark: spark, paused: function () { return !document.getElementById('modal').hidden; }, plain: rich(new T.MeshStandardMaterial({ roughness: 0.7 }), 'plain')
   };
-  var board = new Diorama(shared), rooms = new Rooms(shared), built = {}, room = null, chest = null, view = 'note', roomCam = new T.PerspectiveCamera(44, 1, 0.1, 600), rp = new T.Vector3(), ra = new T.Vector3(), slot = { x: 0, y: 0 };
+  var board = new Diorama(shared), rooms = new Rooms(shared), built = {}, room = null, chest = null, page = null, view = 'note', roomCam = new T.PerspectiveCamera(44, 1, 0.1, 600), rp = new T.Vector3(), ra = new T.Vector3(), slot = { x: 0, y: 0 };
 
   /* ================= Рух ================= */
   var mode = 'home', since = 0, W = 1, H = 1, ready = false, after = null, shake = 0, spin = 0, hud = 90;
@@ -637,7 +637,7 @@ var Stage = (function () {
     }
     if (mode === 'room') {
       look.lerp(lookTo, Math.min(1, dt * 2.5)); aimRoom(dt); moveSparks(dt);
-      room.update(dt, time.value, view, roomCam, W, H); chest.update(dt, time.value, roomCam, slot);
+      room.update(dt, time.value, view, roomCam, W, H); chest.update(dt, time.value, roomCam, slot); page.update(dt, time.value, roomCam);
       // М'яка частина неба – у меншій текстурі. У погоні тіні не перемальовуємо.
       if (room.sky) { renderer.setRenderTarget(softSky); renderer.render(softScene, roomCam); renderer.setRenderTarget(null); }
       renderer.shadowMap.needsUpdate = room.direct !== view;
@@ -712,10 +712,14 @@ var Stage = (function () {
   api.layout = size;
   // Наближення до місця на карті, потім кімната розділу
   api.dive = function (n) { board.dive(n - 1); };
-  api.enter = function (name, first) {
+  // Дотик по кімнаті: чи не по схованій сторінці
+  api.touch = function (x, y) { if (mode !== 'room' || !page || !page.hit(x, y, roomCam, W, H)) return false; page.take(); return true; };
+  api.pageSpot = function () { return mode === 'room' && page ? page.spot(roomCam, W, H) : null; };
+  api.enter = function (name, first, hidden) {
     if (!chest) chest = rooms.chest();
     room = built[name] = built[name] || rooms[name]();
-    room.scene.add(chest.group, chest.gem, sparkPts); chest.hide();
+    if (!page) page = rooms.page();
+    room.scene.add(chest.group, chest.gem, sparkPts, page.group); chest.hide(); page.place(hidden && room.page ? room.page : null);
     if (room.enter) room.enter();
     view = first; aimRoom(-1); set('room'); api.room = room; api.chest = chest;
   };

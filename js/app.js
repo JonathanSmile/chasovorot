@@ -29,7 +29,7 @@ var App = (function () {
     el('bar').classList.toggle('in-game', d.entered);
     if (d.faculty) document.documentElement.dataset.faculty = d.faculty;
     else delete document.documentElement.dataset.faculty;
-    muteIcon();
+    muteIcon(); Tale.refresh();
   }
 
   // Лічильник монет докручується до нового числа, монета підстрибує.
@@ -166,7 +166,7 @@ var App = (function () {
   /* ---------- Вікно поверх гри ---------- */
   function modal(fill) {
     var box = el('modal-box');
-    box.onclick = null;
+    box.onclick = null; box.innerHTML = ''; box.className = 'paper';
     fill(box);
     el('modal').hidden = false;
     box.scrollTop = 0;
@@ -210,6 +210,7 @@ var App = (function () {
     el('gate').addEventListener('submit', answer);
     el('gate-help').addEventListener('click', function () { el('gate-msg').textContent = E.helpText; });
     el('mute').addEventListener('click', function () { Sound.toggle(); muteIcon(); Sound.play('tap'); });
+    Tale.init(); Chapter.init();
     el('shop').setAttribute('aria-label', CONTENT.shop.open);
     el('shop').addEventListener('click', function () { Sound.play('tap'); Shop.open(); });
     el('back').setAttribute('aria-label', CONTENT.flow.toMap);
@@ -221,6 +222,7 @@ var App = (function () {
       var c = CONTENT.chapters[b.dataset.id - 1], n = State.data.chapter;
       Sound.play('tap');
       if (c.id === n && Chapter.ready(n) && (!State.data.chests[7] || n === 7)) { if (el('map').className === 'drawing') return; Chapter.enter(n); return; }
+      if (c.id < n && !State.data.pages[c.id]) return Tale.offer(c);
       say(c.name, c.id === n ? CONTENT.map.soon : c.id < n ? CONTENT.map.done : CONTENT.map.closed);
     });
 
@@ -241,6 +243,6 @@ var App = (function () {
     requestAnimationFrame(function () { requestAnimationFrame(function () { el('veil').className = 'up'; }); });
   }
 
-  return { init: init, start: start, show: show, coins: function () { countTo(State.data.coins); }, bar: bar, modal: modal, closeModal: closeModal };
+  return { init: init, start: start, show: show, coins: function () { countTo(State.data.coins); }, bar: bar, modal: modal, closeModal: closeModal, say: say };
 })();
 App.init();

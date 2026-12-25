@@ -56,7 +56,8 @@ Games.finale = function (task, C) {
     document.getElementById('app').classList.remove('hush'); sky(); App.bar(); Sound.play('fanfare');
     var u = C.put('shout end'), h = C.make('h1', 'house-name', T.end), s = C.make('p', 'say', T.sum), r = C.make('p', 'say tally'); u.appendChild(h); u.appendChild(s);
     r.textContent = (d.faculty ? T.house + ': ' + CONTENT.houses[d.faculty] + ' · ' : '') + T.coins + ': ' + d.coins; u.appendChild(r);
-    var g = C.make('button', 'btn late', CONTENT.shop.open); g.style.animationDelay = '2s'; g.onclick = function () { Sound.play('tap'); Shop.open(); }; u.appendChild(g);
+    var g = C.make('button', 'btn late', CONTENT.shop.open); g.style.animationDelay = '2s'; g.onclick = function () { Sound.play('tap'); Shop.open(); };
+    var w = C.make('div', 'row row-mid'), h2 = C.make('button', 'btn late', CONTENT.tale.final); h2.style.animationDelay = '2s'; h2.onclick = function () { Sound.play('tap'); Tale.open(); }; w.appendChild(h2); w.appendChild(g); u.appendChild(w);
   }
   if (d.final >= 3) flash(end); else if (d.final === 2) { sky(); darkness(); } else if (d.final === 1) { sky(); note(); } else midnight();
 };

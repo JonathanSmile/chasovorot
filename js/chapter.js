@@ -2,6 +2,12 @@
 var Games = {};
 var Chapter = (function () {
   var F = CONTENT.flow, n = 0, run = 0, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var seeking = false;
+  // Дотик повз кнопки й панелі може влучити в сховану сторінку. Під час ігор на весь екран не заважаємо.
+  function probe(e) {
+    if (e.target !== ui() || ui().classList.contains('arena')) return; var a = el('app').getBoundingClientRect(); if (!Stage.touch || !Stage.touch(e.clientX - a.left, e.clientY - a.top)) return;
+    e.stopPropagation(); Tale.found(n); if (seeking) later(2300, function () { App.start(); });
+  }
   function el(id) { return document.getElementById(id); }
   function ui() { return el('room-ui'); }
 
@@ -12,8 +18,9 @@ var Chapter = (function () {
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function view(v) { Stage.view(v); }
 
-  function enter(num) {
-    n = num; var r = ++run, S = CONTENT.story[n];
+  // search: зайти лише по сховану сторінку
+  function enter(num, search) {
+    n = num; seeking = !!search; var r = ++run, S = CONTENT.story[n];
     Sound.play('fly'); Stage.dive(n);
     el('map').className = 'drawing';
     setTimeout(function () {
@@ -22,9 +29,11 @@ var Chapter = (function () {
       setTimeout(function () {
         if (r !== run) { el('fade').className = ''; return; }
         App.show('room'); put();
-        Stage.enter(S.room, 'note');
+        Stage.enter(S.room, 'note', !State.data.pages[n]);
         if (State.data.faculty && Stage.room && Stage.room.house) Stage.room.house(State.data.faculty);
-        el('fade').className = ''; next();
+        el('fade').className = '';
+        if (seeking) { if (Stage.chest) Stage.view(Stage.room.views && !Stage.room.views.chest ? 'turner' : 'chest'); var q = make('p', 'say seek', CONTENT.tale.here); put('bottom').appendChild(q); return; }
+        next();
       }, calm.matches ? 50 : 480);
     }, Stage.ok && !calm.matches ? 850 : 50);
   }
@@ -210,7 +219,7 @@ var Chapter = (function () {
   function leave() { run++; Array.prototype.forEach.call(document.querySelectorAll('.ghost,.toast'), function (g) { g.remove(); }); Stage.onBoom = null; el('app').classList.remove('hush'); el('flash').className = el('flash').className === 'on' ? 'off' : el('flash').className; if (Stage.room && Stage.room.game) Stage.room.game.stop(); if (el('fade')) el('fade').className = ''; if (ui()) put(); }
 
   var api = {
-    enter: enter, leave: leave, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, hurt: hurt, rewind: rewind, toast: toast, drag: drag, intro: intro, letter: letter, wax: wax, guard: function (fn) { var r = run; return function () { if (r === run) fn(); }; }, cut: cut, dots: dots, part: part,
+    enter: enter, leave: leave, init: function () { ui().addEventListener('pointerdown', probe, true); }, next: next, finish: finish, earn: earn, fly: function (from) { fly(from, el('coins'), 8); }, later: later, make: make, put: put, shuffle: shuffle, view: view, matches: matches, lives: lives, hint: hintButton, hurt: hurt, rewind: rewind, toast: toast, drag: drag, intro: intro, letter: letter, wax: wax, guard: function (fn) { var r = run; return function () { if (r === run) fn(); }; }, cut: cut, dots: dots, part: part,
     ready: function (k) { return !!CONTENT.story[k]; },
     spend: function (sum) { if (State.data.coins < sum) return false; State.addCoins(-sum); App.bar(); return true; }
   };

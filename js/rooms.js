@@ -120,7 +120,7 @@ function Rooms(K) {
         drag: [[0, 6.5, 13], [0, 6.6, -10], [0, 6.5, 15], [0, 6.8, -10]],
         chest: [[0, 3.5, 14.2], [0, 0.75, 7.2], [0, 3.8, 14.6], [0, 1.1, 7.2]]
       },
-      chestAt: [0, 0, 7.4],
+      chestAt: [0, 0, 7.4], page: [3.72, 1.22, 2.1, -1.2, 0.5, 0.6],
       update: function (dt, t, view) {
         spots.forEach(function (c, j) { candle.set(j, c.x, c.still ? c.y : c.y + Math.sin(t * 0.7 + c.f) * 0.14, c.z, c.h); }); candle.done();
         warm.forEach(function (l, j) { l.intensity = 58 + 6 * Math.sin(t * (6 + j) + j * 2) * Math.sin(t * 2.7 + j); });
@@ -245,7 +245,7 @@ function Rooms(K) {
     var birds = []; for (i = 0; i < 9; i++) { var b = openBook(between(0.34, 0.5)); b.userData = { r: between(1.4, 3.4), y: between(4, 7.6), z: between(-13, -1), v: between(0.25, 0.5) * (i % 2 ? 1 : -1), f: rnd() * 6 }; birds.push(b); scene.add(b); }
     var set = K.candles(20), spots = []; for (i = 0; i < 20; i++) spots.push([(i % 2 ? 1 : -1) * between(2.4, 3.9), between(3.4, 7), 5 - i * 1.4, between(0.35, 0.6), rnd() * 6]); scene.add(set.wax, set.flames);
     return {
-      scene: scene, chestAt: [0, 0, 3.2],
+      scene: scene, chestAt: [0, 0, 3.2], page: [-3.5, 1.65, -1.7, -0.3, 0.5, 0.62],
       views: {
         note: [[0, 3.6, 10.5], [0, 4, -8], [0, 4, 12.5], [0, 4.4, -8]], task: [[0, 3.1, 7.6], [0, 1.35, -1], [0, 3.6, 9], [0, 0.6, -1]],
         chest: [[0, 3.5, 10], [0, 0.75, 3], [0, 3.8, 10.4], [0, 1.1, 3]]
@@ -312,7 +312,7 @@ function Rooms(K) {
     // Сніг за вікнами видно як м'які цятки перед шибками
     var flakes = []; [-1, 1].forEach(function (s) { for (i = 0; i < 16; i++) { var f = K.sprite(0xdfe8ff, 0.12, 0.9); f.userData = { a: s * 0.86, x: between(-0.9, 0.9), y: rnd() * 3.6, v: between(0.25, 0.6) }; flakes.push(f); scene.add(f); } });
     return {
-      scene: scene, chestAt: [0, 0, 2.2],
+      scene: scene, chestAt: [0, 0, 2.2], page: [3, 1.32, -1.45, -0.75, -0.5, 0.6],
       views: {
         note: [[0, 3.4, 9.4], [0, 3, -5], [0, 3.8, 12.4], [0, 3.6, -5]], task: [[0, 3.2, 8.8], [0, 1.9, -5], [0, 3.6, 12], [0, 1.6, -5]], puzzle: [[0, 4.4, 8.4], [0, 2.4, -4], [0, 5, 11], [0, 2.6, -4]],
         chest: [[0, 3.5, 9], [0, 0.75, 2], [0, 3.8, 9.4], [0, 1.1, 2]]
@@ -459,7 +459,7 @@ function Rooms(K) {
       else if (g.time <= 0) { g.on = false; g.cb.late(); }
     }
     return {
-      scene: scene, chestAt: [0, 0.05, 14], game: game, sky: sky, direct: 'fly',
+      scene: scene, chestAt: [0, 0.05, 14], page: [5.7, 0.32, 2, -0.8, -0.3, 1], game: game, sky: sky, direct: 'fly',
       viewAt: function (name, wide, t) {
         var tall = wide < 1;
         if (name === 'fly') { var gx = g ? g.x : 0, gy = g ? g.y : 2; return [[X0 + gx * 0.42, 5 + gy * 0.2, tall ? 14 : 10.8], [X0 + gx * 0.3, 3.2 + gy * 0.16, -14]]; }
@@ -596,7 +596,7 @@ function Rooms(K) {
     }
     game.stop();
     return {
-      scene: scene, chestAt: [0, 0.02, AZ + 2], game: game, steady: 'maze',
+      scene: scene, chestAt: [0, 0.02, AZ + 2], page: [-3.7, 0.5, AZ - 2.9, -0.8, 0.5, 0.75], game: game, steady: 'maze',
       viewAt: function (name, wide, t, w, h) {
         if (name === 'maze' && g) { var k = [Math.round(w), Math.round(h), g.level, hudTop].join(); if (k !== fitKey) { var was = tall; tall = w < h; if (was !== tall || !trees) plant(); fitKey = k; fit(w, h); } return eye; }
         if (name === 'chest') return [[0, wide < 1 ? 3.9 : 3.6, AZ + 9.4], [0, wide < 1 ? 1.15 : 0.8, AZ + 2]];
@@ -662,7 +662,7 @@ function Rooms(K) {
     var steam = []; for (i = 0; i < 26; i++) { var st = K.sprite(i % 5 ? 0x8affc0 : 0xffffff, 1, 0, i % 2 === 0); st.userData = { p: pots[i < 14 ? 0 : 1 + i % 4], o: rnd(), k: rnd() * 6 }; steam.push(st); scene.add(st); }
     var spots = [], set = K.candles(26); for (i = 0; i < 12; i++) spots.push([(i % 2 ? 1 : -1) * 4.95, 3.1, 6 - Math.floor(i / 2) * 4, 0.36, 0]); for (i = 0; i < 14; i++) spots.push([between(-4, 4), between(4.6, 6.2), between(-12, 5), between(0.3, 0.5), rnd() * 6 + 0.1]); scene.add(set.wax, set.flames);
     return {
-      scene: scene, chestAt: [0, 0, 3.4],
+      scene: scene, chestAt: [0, 0, 3.4], page: [-4.25, 1.28, -2.9, -0.95, 0.3, 0.65],
       views: { note: [[0, 3.2, 10.4], [0, 2.7, -6], [0, 3.6, 12.6], [0, 2.9, -6]], task: [[0, 3.6, 8], [0, 0.95, -2], [0, 4, 9.6], [0, 0.4, -2]], board: [[0, 3.8, 9.4], [0, 2.4, -4], [0, 4.2, 11], [0, 2.4, -4]], chest: [[0, 3.5, 10.2], [0, 0.75, 3.2], [0, 3.8, 10.6], [0, 1.1, 3.2]] },
       // Котел спалахує, коли туди летить інгредієнт
       puff: function (n) { for (var q = 0; q < n; q++) K.spark(between(-0.9, 0.9), 2.4, -1.6 + between(-0.7, 0.7), between(-0.8, 0.8), between(1.4, 4), between(-0.3, 0.9), between(0.7, 1.6)); this.flash = 1; }, flash: 0,
@@ -708,7 +708,7 @@ function Rooms(K) {
     var gems = []; for (i = 0; i < 7; i++) { var g = new T.Mesh(K.shardGeo, K.shardMat); g.add(K.sprite(0xffa640, 1.1, 0.5)); g.visible = false; g.userData = { on: 0, t: 0 }; gems.push(g); scene.add(g); }
     var done = 0, whole = 0, spin = 0.4, cx = 0, cy = 3.55, SC = 0.92;
     return {
-      scene: scene, chestAt: [0, 0, 5],
+      scene: scene, chestAt: [0, 0, 5], page: [-4.3, 7.4, CZ2 + 0.75, 0, 0.12, 1.5],
       views: { note: [[0, 4.4, 13.6], [0, 5, -8], [0, 5, 17], [0, 5.6, -8]], task: [[0, 4.2, 11.4], [0, 2, -2], [0, 4.8, 13.4], [0, 1.4, -2]], board: [[0, 4.6, 13], [0, 4.4, -8], [0, 5, 16.4], [0, 4.6, -8]], turner: [[0, 3.9, 9.4], [0, 3.3, -2], [0, 4.2, 12], [0, 3.2, -2]] },
       enter: function () { scene.add(P.group); done = whole = 0; gems.forEach(function (g) { g.visible = false; g.userData.on = 0; }); minute.rotation.z = 0.105; hour.rotation.z = 0.02; glassM.color.setHex(0x8f6a34); },
       // Уламки стають довкола часоворота
@@ -808,5 +808,28 @@ function Rooms(K) {
       }
     };
   }
-  return { hall: hall, library: library, tower: tower, pitch: pitch, forest: forest, dungeon: dungeon, wish: wish, dark: dark, chest: chest };
+  /* Схована сторінка: одна на всі кімнати, переставляється туди, де грають */
+  function page() {
+    var g = new T.Group(), c = document.createElement('canvas'), x = c.getContext('2d'), i, y, seed = 3; c.width = 256; c.height = 340; function r() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    x.fillStyle = '#efdfb6'; x.fillRect(0, 0, 256, 340); for (i = 0; i < 26; i++) { x.fillStyle = 'rgba(150,100,45,' + r() * 0.07 + ')'; x.beginPath(); x.arc(r() * 256, r() * 340, 8 + r() * 40, 0, 7); x.fill(); }
+    x.strokeStyle = '#3a2413'; x.lineWidth = 2.6; x.lineCap = 'round'; for (y = 36; y < 310; y += 21) { x.beginPath(); var px = 26 + (r() < 0.25 ? 18 : 0), end = 150 + r() * 82; x.moveTo(px, y); while (px < end) { px += 6; if (r() < 0.14) { px += 7; x.moveTo(px, y); } else x.lineTo(px, y + (r() - 0.5) * 7); } x.stroke(); }
+    var tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    var geo = new T.PlaneGeometry(1, 1.33, 12, 16), p = geo.attributes.position; for (i = 0; i < p.count; i++) p.setZ(i, Math.pow(Math.abs(p.getX(i) + p.getY(i) * 0.4), 2) * 0.22 + Math.sin(p.getY(i) * 5) * 0.02); geo.computeVertexNormals();
+    var m = new T.MeshStandardMaterial({ map: tex, roughness: 0.85, side: T.DoubleSide, emissive: 0xffd9a0, emissiveMap: tex, emissiveIntensity: 0.12, fog: false }), sheet = new T.Mesh(geo, m), glow = K.sprite(0xffd890, 2.1, 0); sheet.castShadow = true; g.add(sheet, glow); g.visible = false;
+    var at = null, taken = 0, v = new T.Vector3(), tick = 0;
+    return {
+      group: g, place: function (pos) { at = pos; taken = 0; g.visible = !!pos; if (pos) { g.position.set(pos[0], pos[1], pos[2]); g.rotation.set(pos[3], pos[4], 0, 'YXZ'); g.scale.setScalar(pos[5]); m.transparent = false; m.opacity = 1; } },
+      // Чи влучив дотик: зона щонайменше 46 пікселів довкола аркуша
+      hit: function (px, py, cam, w, h) { if (!at || taken) return false; v.copy(g.position).project(cam); return v.z < 1 && Math.hypot((v.x + 1) / 2 * w - px, (1 - v.y) / 2 * h - py) < Math.max(46, h * 0.05); },
+      spot: function (cam, w, h) { if (!at || taken) return null; v.copy(g.position).project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; },
+      take: function () { taken = 0.001; for (var n = 0; n < 40; n++) { var a = rnd() * 6.283; K.spark(g.position.x, g.position.y, g.position.z, Math.cos(a) * between(0.5, 3), between(0.5, 3), Math.sin(a) * between(0.5, 3), 1.2); } },
+      update: function (dt, t, cam) {
+        if (!at) return;
+        if (taken) { taken += dt; var k = ease(taken / 1.1); cam.getWorldDirection(v).multiplyScalar(3.2).add(cam.position); g.position.lerp(v, Math.min(1, dt * 5)); g.quaternion.slerp(cam.quaternion, Math.min(1, dt * 6)); g.scale.setScalar(at[5] + (0.9 - at[5]) * k); glow.material.opacity = 0.5 * k; if (taken > 1.5) { m.transparent = true; m.opacity = Math.max(0, 1 - (taken - 1.5) * 2.4); glow.material.opacity *= m.opacity; } if (taken > 2) { g.visible = false; at = null; } return; }
+        var beat = Math.pow(Math.max(0, Math.sin(t * 1.15)), 6); m.emissiveIntensity = 0.1 + beat * 0.55; glow.material.opacity = 0.04 + beat * 0.42; g.rotation.z = Math.sin(t * 1.7) * 0.03;
+        tick -= dt; if (tick <= 0) { tick = 0.35 + rnd() * 0.5; K.spark(g.position.x + between(-0.3, 0.3) * at[5], g.position.y + 0.1, g.position.z + 0.1, between(-0.1, 0.1), 0.45, 0, 1.4); }
+      }
+    };
+  }
+  return { page: page, hall: hall, library: library, tower: tower, pitch: pitch, forest: forest, dungeon: dungeon, wish: wish, dark: dark, chest: chest };
 }

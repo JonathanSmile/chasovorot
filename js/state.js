@@ -17,6 +17,7 @@ var State = (function () {
       used: [],         // уже показані питання
       bag: { hints: 0, candles: 0, sand: 0, luck: 0 },  // куплене в крамниці
       coupons: [],      // талони: { id, used }
+      pages: {},        // знайдені сторінки: { 1: true }
       final: 0,         // фінал: 1 – північ настала, 2 – послання прочитано, 3 – усе пройдено
       muted: false
     };
